@@ -10,6 +10,7 @@ BLOCK_ZONES = {
     "delta": [("D", True), ("T", True), ("C", True), ("M", False), ("X", False), ("Y", False), ("S", False)],
     "mitsubishi": [("D", True), ("T", True), ("C", True), ("M", False), ("X", False), ("Y", False), ("S", False)],
     "s7200": [("VW", True), ("VB", True), ("MB", True), ("IB", True), ("QB", True), ("SMB", True), ("AIW", True)],
+    "s71200": [("MW", True), ("MB", True), ("IB", True), ("QB", True)],
     "modicon": [("MW", True), ("IW", True), ("M", False), ("I", False)],
     "omron": [("D", True), ("CIO", True), ("W", True), ("H", True), ("A", True), ("T", True), ("C", True)],
     "tsx": [("MW", True), ("MD", True), ("KW", True), ("KD", True), ("SW", True), ("M", False), ("S", False)],
@@ -40,6 +41,9 @@ def read_block(family: str, plc, zone: str, start: int, count: int) -> dict:
         raw = plc.read(area, start, count * size)
         values = list(_st.unpack(f">{count}h", raw)) if size == 2 else list(raw)
         return {"adresses": [f"{zone}{start + i * step}" for i in range(count)], "valeurs": values}
+    if family == "s71200":
+        from plc_online.web import s71200_web
+        return s71200_web.read_block(plc, zone, start, count)
     if family == "modicon":
         from plc_online.web import modicon_web
         return modicon_web.read_block(plc, zone, start, count)
@@ -98,6 +102,9 @@ def inputs(family: str, plc) -> dict:
         return _omron_inputs(plc)
     if family == "s7200":
         return _s7200_inputs(plc)
+    if family == "s71200":
+        from plc_online.web import s71200_web
+        return s71200_web.inputs(plc)
     raise _drv().DriverError("Test des entrees : Panasonic, Mitsubishi, Delta et Omron")
 
 

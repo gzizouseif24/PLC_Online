@@ -24,6 +24,7 @@ from plc_online.protocols.s7 import BLOCK_TYPES, S7300, S7Error, parse_block, pa
 from plc_online.protocols.s7_catalogue import catalog_name
 from plc_online.protocols.s7_names import address_range, cpu_parameter_lines, module_text
 from plc_online.protocols.s7_vars import AddressError, Var
+from plc_online.protocols.s7tcp import S7Refused
 from plc_online.protocols.unitelway import UniteError
 
 FAULT_LEDS = {"SF": "Defaut groupe", "BAF": "Defaut pile", "BUS1F": "Defaut bus MPI/DP",
@@ -636,18 +637,23 @@ FP0R_FEATURES = ["donnees", "runstop", "changements", "test_entrees", "programme
 LOGIX_FEATURES = ["axes"]
 OMRON_FEATURES = ["donnees", "runstop", "monitor", "programme", "changements", "test_entrees"]
 MODICON_FEATURES = ["changements"]
+S71200_FEATURES = ["changements", "test_entrees"]
 S7200_FEATURES = ["donnees", "runstop", "programme", "changements", "test_entrees"]
 FX_FEATURES = ["donnees", "horloge", "runstop", "programme", "changements", "test_entrees"]
 
 
 def _brands():
     from plc_online.web import (delta_web, logix_web, melsec_web, modicon_web, omron_web, panasonic_web, s7200_web,
-                                tsx_web, wago_web)
+                                s71200_web, tsx_web, wago_web)
     return {
         "s7-300": {"nom": "Siemens S7-300", "disponible": True, "famille": "s7", "fonctions": S7_FEATURES,
                    "reglages": [{"cle": "mpi", "nom": "Adresse MPI", "defaut": 2},
                                 {"cle": "rack", "nom": "Rack", "defaut": 0},
                                 {"cle": "slot", "nom": "Emplacement CPU", "defaut": 2}]},
+        "s7-1200": {"nom": "Siemens S7-1200 (Ethernet)", "disponible": True, "famille": "s71200",
+                    "fonctions": S71200_FEATURES, "reglages": s71200_web.SETTINGS},
+        "demo-s7-1200": {"nom": "Demo (S7-1200 CPU 1214C simule)", "disponible": True, "famille": "s71200",
+                         "fonctions": S71200_FEATURES, "reglages": []},
         "s7-200": {"nom": "Siemens S7-200 (cable RS-232/PPI)", "disponible": True, "famille": "s7200",
                    "fonctions": S7200_FEATURES, "reglages": s7200_web.SETTINGS},
         "demo-s7-200": {"nom": "Demo (S7-200 CPU 224 simule)", "disponible": True, "famille": "s7200",
@@ -715,6 +721,7 @@ class Session:
         from plc_online.web.omron_web import OmronOps
         from plc_online.web.modicon_web import ModiconOps
         from plc_online.web.s7200_web import S7200Ops
+        from plc_online.web.s71200_web import S71200Ops
         self.lock = threading.Lock()
         self.plc, self.brand, self.settings = None, None, {}
         self.opener = opener or open_plc
@@ -729,6 +736,7 @@ class Session:
         self.omron = OmronOps(self)
         self.modicon = ModiconOps(self)
         self.s7200 = S7200Ops(self)
+        self.s71200 = S71200Ops(self)
         self.job = None                   # long operation running in the background
         self.last_status = None
 
@@ -755,7 +763,7 @@ class Session:
         """TsxOps when a TSX is connected, None for the S7-300 (methods of this class)."""
         return {"tsx": self.tsx, "wago": self.wago, "delta": self.delta, "panasonic": self.fp0r, "logix": self.logix,
                 "mitsubishi": self.fx, "omron": self.omron,
-                "modicon": self.modicon, "s7200": self.s7200}.get(self.family)
+                "modicon": self.modicon, "s7200": self.s7200, "s71200": self.s71200}.get(self.family)
 
     def busy(self) -> str:
         j = self.job
@@ -972,7 +980,7 @@ class Session:
                     self._close()
                     raise DriverError(f"Liaison perdue : {e}") from None
                 raise DriverError(f"Refuse par l'automate : {e}") from None
-            except (PlcRefused, MewtocolRefused, TagRefused, FxRefused, HostLinkRefused, FinsRefused, PpiRefused) as e:
+            except (PlcRefused, MewtocolRefused, TagRefused, FxRefused, HostLinkRefused, FinsRefused, PpiRefused, S7Refused) as e:
                 raise DriverError(f"Refuse : {e}") from None
             except DeltaError as e:
                 raise DriverError(str(e)) from None
@@ -1065,6 +1073,9 @@ def open_plc(brand: str, settings: dict):
     if brand in ("delta", "demo-delta"):
         from plc_online.web import delta_web
         return delta_web.demo_delta() if brand == "demo-delta" else delta_web.open_delta(settings)
+    if brand in ("s7-1200", "demo-s7-1200"):
+        from plc_online.web import s71200_web
+        return s71200_web.demo_s71200() if brand == "demo-s7-1200" else s71200_web.open_s71200(settings)
     if brand in ("s7-200", "demo-s7-200"):
         from plc_online.web import s7200_web
         return s7200_web.demo_s7200() if brand == "demo-s7-200" else s7200_web.open_s7200(settings)

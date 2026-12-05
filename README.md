@@ -27,6 +27,7 @@ The browser opens on `http://localhost:8000`. The server only listens on this PC
 | Brand | Connection | Default settings | Tested on a real PLC |
 |---|---|---|---|
 | Siemens S7-300 | USB MPI adapter + STEP 7 driver (Windows) | MPI 2, rack 0, slot 2 | yes (315-2 DP) |
+| Siemens S7-1200 | Ethernet, S7 protocol (port 102, no Siemens software) | IP, rack 0, slot 1 | not yet |
 | Siemens S7-200 | RS-232/PPI cable on a COM port (no Siemens software) | 9600 8E1, address 2 | yes (CPU 224, bench) |
 | Schneider TSX Micro / Premium | TSX PCX 1031 cable, TER port | 9600 8O1 | yes (TSX 3721) |
 | WAGO 750 (Ethernet coupler) | Ethernet, Modbus TCP | automatic search | yes (750-352) |
@@ -80,6 +81,15 @@ Not every tab exists for every brand. The page shows only the tabs that work wit
   - "Set PG/PC Interface" must be `USB.S7USB.1`, and SIMATIC Manager must be closed.
   - Restore loads OB, FB and FC, and DB only if asked. It never loads the hardware configuration.
   - A STEP 7 V5 project (its folder or a `.zip` archive) can be imported as a copy.
+- **Siemens S7-1200**:
+  - Pure Python over Ethernet (S7 base protocol, ISO-on-TCP port 102): no TIA Portal needed on the laptop.
+  - In TIA Portal, once per CPU: *Protection & Security > Connection mechanisms > Permit access with PUT/GET*
+    ticked, and *Optimized block access* unticked on each DB you want to read. Otherwise reads are refused
+    and the page says which setting is missing.
+  - Status (CPU model, firmware, names, RUN / STOP), watch and write of I, Q, M and DB, change log,
+    test of the CPU's built-in inputs.
+  - Not possible through this protocol: program copy / restore, RUN / STOP, clock, module list. Those need
+    S7comm-plus (TIA Portal). Timers and counters are IEC instances in DBs: read them as DB addresses.
 - **Siemens S7-200**:
   - Pure Python over the RS-232/PPI cable: no Micro/WIN, no 32-bit Python.
   - CPU, modules (SMB8..SMB21) and their addresses, faults (SM bits), V memory copies.
@@ -130,6 +140,7 @@ python tools/<brand>.py --help
 | Tool | Commands |
 |---|---|
 | `tools/siemens.py` (32-bit Python) | etat, diagnostic, modules, config, sauvegarder-config, sauvegarder-programme, comparer, restaurer, importer-projet, surveiller, ecrire, lire |
+| `tools/s71200.py` | etat, lire, ecrire, suivre (`--csv`), entrees, szl (`--trace`, `--demo`) |
 | `tools/s7200.py` | etat, lire, ecrire, televerser, charger, stl, brut (`--trace` shows every PPI frame) |
 | `tools/tsx.py` | etat, lire, surveiller, ecrire, run, stop, horloge, sauvegarder, comparer, restaurer, sauvegarder-donnees, restaurer-donnees, chercher-es |
 | `tools/omron.py` | etat, erreurs, parametres, lire, surveiller, ecrire, run, monitor, programme, sauvegarder-donnees, restaurer-donnees, sauvegarder, comparer |
@@ -144,7 +155,7 @@ Each of these has its equivalent in the web page.
 ## Folder layout
 
 ```
-plc_online/protocols/   one module per protocol (s7*, ppi, unitelway, hostlink, mewtocol, melsec_fx, delta, modbus, wago, logix)
+plc_online/protocols/   one module per protocol (s7*, s7tcp, ppi, unitelway, hostlink, mewtocol, melsec_fx, delta, modbus, wago, logix)
 plc_online/web/         web server (standard library only), one module per brand, page in static/
 tools/                  command-line tools, one per brand
 tests/                  tests against simulated PLCs, no hardware needed
@@ -160,6 +171,7 @@ exemples/               sample watch table
 - [Web interface: status per brand](docs/interface.md)
 - Protocol notes:
   - [S7-300](docs/s7-300.md)
+  - [S7-1200](docs/s7-1200.md)
   - [S7-200](docs/s7-200.md)
   - [TSX / Uni-Telway](docs/unitelway.md)
   - [Omron](docs/omron.md)
