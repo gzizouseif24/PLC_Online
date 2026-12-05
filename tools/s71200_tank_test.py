@@ -2,16 +2,16 @@
 """Test du programme de demo "remplissage de cuve" sur S7-1200 (DB_HMI = DB1, acces standard).
 
     python tools/s71200_tank_test.py --sim                         tout le test sur une cuve simulee (rapide)
-    python tools/s71200_tank_test.py --ip 192.168.0.1 --offsets Auto_Mode=10.1,Auto_Pumps=10.2,Auto_Valve=10.3,Step=12,Alarm_Word=14
-    python tools/s71200_tank_test.py --ip 192.168.0.1 --tests T1,T2,T3,T4   (sans les offsets inconnus)
+    python tools/s71200_tank_test.py --ip 192.168.0.1                       tout le test sur l'automate
+    python tools/s71200_tank_test.py --ip 192.168.0.1 --tests T1,T5 --trace  quelques tests, ecritures affichees
 
 Ecrit seulement dans DB1 (bits de commande, Auto_Mode, Level) ; lit DB1 et les sorties Q0.0..Q0.3.
 N'ecrit jamais dans Q ni dans les DB d'instance. Avant la premiere ecriture : lecture de DB1 et
 confirmation OUI (sauf --oui).
 
-Les offsets de Auto_Mode, Auto_Pumps, Auto_Valve, Step et Alarm_Word ne sont pas connus : les lire dans
-TIA Portal (DB1, colonne "Offset", apres compilation) et les donner avec --offsets. Les tests qui en ont
-besoin sont marques SAUTE tant qu'ils manquent.
+Offsets de DB_HMI (TIA Portal, colonne "Offset") : P1 0.0, P2 2.0, P3 4.0 (UDT_pump, 2 octets), Level 6.0,
+valve_cmd 10.0, Auto_Mode 10.1, Auto_Pumps 10.2, Auto_Valve 10.3, Step 12.0, Alarm_Word 14.0.
+Si le DB change : --offsets Auto_Mode=10.1,Step=12,... (les tests sans leurs offsets sont marques SAUTE).
 Journal du T7 : tank_T7_<date>.csv (separateur ;, virgule decimale, comme les autres CSV de l'outil).
 """
 import argparse
@@ -29,6 +29,8 @@ DB = 1
 PUMPS = {"P1": 0, "P2": 2, "P3": 4}                  # byte of each pump struct in DB1
 BITS = {"Start": 0, "Stop": 1, "Reset": 2, "Sim_Fault": 3, "Running": 4, "Fault": 5}
 FIXED = {"Level": (6, None), "valve_cmd": (10, 0)}
+DEFAULT_OFFSETS = {"Auto_Mode": (10, 1), "Auto_Pumps": (10, 2), "Auto_Valve": (10, 3), "Step": (12, None),
+                   "Alarm_Word": (14, None)}               # DB_HMI as compiled in TIA Portal
 UNKNOWN = ("Auto_Mode", "Auto_Pumps", "Auto_Valve", "Step", "Alarm_Word")
 Q_NAMES = ("Q0.0", "Q0.1", "Q0.2", "Q0.3")          # P1, P2, P3, valve
 PULSE = 0.3
@@ -429,7 +431,7 @@ def main(argv=None):
     ap.add_argument("--ip", default="192.168.0.1")
     ap.add_argument("--rack", type=int, default=0)
     ap.add_argument("--emplacement", type=int, default=1)
-    ap.add_argument("--offsets", default="", help="Auto_Mode=10.1,Auto_Pumps=10.2,Auto_Valve=10.3,Step=12,Alarm_Word=14")
+    ap.add_argument("--offsets", default="", help="si DB_HMI change, ex. Auto_Mode=10.1,Step=12 (defaut : offsets de TIA Portal)")
     ap.add_argument("--tests", default=",".join(t[0] for t in TESTS))
     ap.add_argument("--csv-dir", default=".")
     ap.add_argument("--oui", action="store_true", help="pas de confirmation avant d'ecrire")
@@ -437,7 +439,7 @@ def main(argv=None):
     ap.add_argument("--sim", action="store_true", help="cuve simulee (temps virtuel), pas d'automate")
     a = ap.parse_args(argv)
     try:
-        offsets = parse_offsets(a.offsets)
+        offsets = parse_offsets(a.offsets) if a.offsets else dict(DEFAULT_OFFSETS)
     except ValueError as e:
         print(e)
         return 2
@@ -447,7 +449,6 @@ def main(argv=None):
         from tools.s71200_tank_sim import TankSim
         sim = TankSim()
         plc, clock = sim, sim
-        offsets = offsets or dict(sim.OFFSETS)
     else:
         try:
             plc = S71200(a.ip, a.rack, a.emplacement).open()
