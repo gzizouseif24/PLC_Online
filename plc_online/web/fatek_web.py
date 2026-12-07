@@ -51,6 +51,64 @@ def open_fatek(settings: dict):
     return plc
 
 
+# ---- settings search ----
+
+SPEEDS = (38400, 9600, 19200, 57600, 115200, 4800)
+FORMATS = ((7, "E"), (8, "N"), (8, "E"), (7, "O"), (8, "O"))
+
+
+def _serial(port, baud, bits, parity, dtr):
+    import serial
+    ser = serial.Serial()
+    ser.port, ser.baudrate, ser.bytesize, ser.parity, ser.stopbits, ser.timeout = port, baud, bits, parity, 1, 0.4
+    ser.dtr = ser.rts = dtr
+    ser.open()
+    return ser
+
+
+def search(port: str, station: int = 1, progress=None, opener=_serial) -> dict:
+    """Command 40 at every usual speed / format, DTR and RTS off then on (the bench FBs answers only with them
+    off). Each setting gets two frames: the first after opening may be lost."""
+    frame = fk.build(station, "40")
+    tries = [(b, bits, p, dtr) for b in SPEEDS for bits, p in FORMATS for dtr in (False, True)]
+    garbled = []
+    for i, (baud, bits, parity, dtr) in enumerate(tries):
+        tag = f"{baud} {bits}{parity}1, DTR/RTS {'on' if dtr else 'off'}"
+        if progress:
+            progress(tag, i, len(tries))
+        try:
+            ser = opener(port, baud, bits, parity, dtr)
+        except Exception as e:
+            raise _drv().DriverError(tsx_web.port_error(port, e)) from None
+        try:
+            time.sleep(0.05)
+            for _ in range(2):
+                ser.reset_input_buffer()
+                ser.write(frame)
+                got = ser.read_until(bytes([fk.ETX]))
+                if not got:
+                    continue
+                try:
+                    s1 = int(fk.parse(got[got.rfind(fk.STX):], station, "40")[:2], 16)
+                except fk.FatekError:
+                    garbled.append(tag)
+                    continue
+                text = (f"Fatek trouve : {baud} bauds, {bits} bits, parite {parity}, station {station}, "
+                        f"{'RUN' if s1 & 1 else 'STOP'}.")
+                if dtr:
+                    text += " Attention : reponse seulement avec DTR/RTS actifs, l'outil les coupe (a signaler)."
+                return {"trouve": True, "texte": text,
+                        "reglages": {"port": port, "baud": baud, "bits": bits, "parite": parity, "station": station}}
+        finally:
+            ser.close()
+    if garbled:
+        text = f"Des octets arrivent mais illisibles ({', '.join(garbled[:3])}) : format non standard ?"
+    else:
+        text = ("Silence total : WinProladder ferme ? Cable sur le port 0 de l'unite ? Bon port COM "
+                "(Gestionnaire de peripheriques) ? Station differente de " + str(station) + " ?")
+    return {"trouve": False, "reglages": {}, "texte": f"Aucune reponse ({len(tries)} essais). {text}"}
+
+
 # ---- demo ----
 
 class DemoPort:

@@ -47,9 +47,8 @@
         (mini-DIN 8 sous le capot), <b>GX Developer / GX Works ferme</b>. 9600 bauds 7E1. Renseigner l'unite de base
         et les extensions dans l'ordre (le FX ne les signale pas).</p>
       <p class="hint" id="hint-fatek" hidden>Fatek FBs : cable RS-232 sur le port 0 de l'unite, <b>WinProladder
-        ferme</b>. Protocole FATEK, station 1 (defaut usine). Port 0 : 9600 bauds, 7 bits, parite paire, comme les guides
-        de raccordement IHM ; sinon reprendre les reglages du port dans WinProladder. RUN / STOP a distance ; copie
-        du programme : WinProladder.</p>
+        ferme</b>. Protocole FATEK, station 1 (defaut usine). Reglages du port : ceux de la connexion WinProladder, ou
+        bouton Chercher les reglages. RUN / STOP a distance ; copie du programme : WinProladder.</p>
       <p class="hint" id="hint-s71200" hidden>S7-1200 : cable Ethernet, PC dans le meme sous-reseau que la CPU,
         <b>TIA Portal : "Permettre l'acces via PUT/GET"</b> coche (Protection &amp; Securite) et DB lus sans
         "Acces optimise au bloc". Lecture / ecriture des I, Q, M et DB ; copie du programme et RUN / STOP : TIA Portal.</p>
@@ -63,6 +62,10 @@
         <button type="button" class="btn" id="btn-delta-chercher">Chercher les reglages</button>
         <button type="button" class="btn" id="btn-delta-ihm">Ecouter l'IHM</button>
         <p id="delta-msg" class="msg" role="status"></p>
+      </div>
+      <div class="hint" id="fatek-chercher" hidden>
+        <button type="button" class="btn" id="btn-fatek-chercher">Chercher les reglages</button>
+        <p id="fatek-msg" class="msg" role="status"></p>
       </div>
       <div class="hint" id="pana-chercher" hidden>
         <button type="button" class="btn" id="btn-pana-chercher">Chercher les reglages</button>

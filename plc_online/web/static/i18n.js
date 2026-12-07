@@ -727,8 +727,8 @@ const I18N = (() => {
     "Port COM (port 0 de l'automate)": "COM port (PLC port 0)", "Bits de donnees (7 ou 8)": "Data bits (7 or 8)",
     "Fatek FBs : cable RS-232 sur le port 0 de l'unite,": "Fatek FBs: RS-232 cable on the main unit's port 0,",
     "WinProladder ferme": "WinProladder closed",
-    ". Protocole FATEK, station 1 (defaut usine). Port 0 : 9600 bauds, 7 bits, parite paire, comme les guides de raccordement IHM ; sinon reprendre les reglages du port dans WinProladder. RUN / STOP a distance ; copie du programme : WinProladder.":
-      ". FATEK protocol, station 1 (factory default). Port 0: 9600 baud, 7 bits, even parity, as in the HMI connection guides; otherwise use the port settings from WinProladder. Remote RUN / STOP; program copy: WinProladder.",
+    ". Protocole FATEK, station 1 (defaut usine). Reglages du port : ceux de la connexion WinProladder, ou bouton Chercher les reglages. RUN / STOP a distance ; copie du programme : WinProladder.":
+      ". FATEK protocol, station 1 (factory default). Port settings: those of the WinProladder connection, or the Find the settings button. Remote RUN / STOP; program copy: WinProladder.",
     "R100, D10, F0 (mots), RT2 / RC5 (valeur des temporisations / compteurs, RC200+ sur 32 bits), WX0 / WY8 (16 bits en mot), M5, X0, Y3, S0. Formats real et dint : 32 bits sur deux registres. Ecriture : R, D, F, RT, RC, WY, WM, M, Y, S.":
       "R100, D10, F0 (words), RT2 / RC5 (timer / counter values, RC200+ on 32 bits), WX0 / WY8 (16 bits as a word), M5, X0, Y3, S0. Real and dint formats: 32 bits on two registers. Writing: R, D, F, RT, RC, WY, WM, M, Y, S.",
     "Copie des registres de donnees R0..R3839 et D (recettes, compteurs, reglages), sans le programme ni les registres systeme.":

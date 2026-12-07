@@ -122,3 +122,46 @@ class RetryTests(unittest.TestCase):
         with self.assertRaises(fk.PlcRefused):
             fk.Fatek(port, 1).read_words("R", 9000, 1)
         self.assertEqual(len(sent), 1)
+
+
+class SearchTests(unittest.TestCase):
+    def opener(self, answer_on):
+        """Fake PLC at 38400 7E1 that answers only with DTR/RTS off and loses the first frame after opening."""
+        opened = []
+
+        def open_port(port, baud, bits, parity, dtr):
+            demo = w.DemoPort()
+            ok = (baud, bits, parity, dtr) == answer_on
+            state = {"first": True}
+
+            class Port:
+                def reset_input_buffer(self):
+                    demo.buf = b""
+
+                def write(self, frame):
+                    if ok and not state["first"]:
+                        demo.write(frame)
+                    state["first"] = False
+
+                def read_until(self, end):
+                    return demo.read_until(end)
+
+                def close(self):
+                    pass
+            opened.append((baud, bits, parity, dtr))
+            return Port()
+        return open_port, opened
+
+    def test_finds_bench_settings(self):
+        opener, opened = self.opener((38400, 7, "E", False))
+        r = w.search("COM6", 1, opener=opener)
+        self.assertTrue(r["trouve"], r)
+        self.assertEqual(r["reglages"], {"port": "COM6", "baud": 38400, "bits": 7, "parite": "E", "station": 1})
+        self.assertEqual(len(opened), 1)
+
+    def test_nothing(self):
+        opener, opened = self.opener(None)
+        r = w.search("COM6", 1, opener=opener)
+        self.assertFalse(r["trouve"])
+        self.assertIn("Silence total", r["texte"])
+        self.assertEqual(len(opened), len(w.SPEEDS) * len(w.FORMATS) * 2)

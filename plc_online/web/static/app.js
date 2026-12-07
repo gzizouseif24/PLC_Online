@@ -67,6 +67,7 @@ function renderSettings() {
   $("hint-mitsubishi").hidden = key !== "mitsubishi";
   $("pana-chercher").hidden = key !== "panasonic";
   $("delta-chercher").hidden = key !== "delta";
+  $("fatek-chercher").hidden = key !== "fatek";
   $("hint-omron").hidden = key !== "omron";
   $("hint-s7200").hidden = key !== "s7-200";
   $("hint-s71200").hidden = key !== "s7-1200";
@@ -1550,6 +1551,30 @@ async function searchDelta(kind) {
   }
 }
 
+async function searchFatek() {
+  const msg = $("fatek-msg");
+  const field = (name) => (document.querySelector(`#reglages input[name="${name}"]`) || {}).value || "";
+  const port = field("port");
+  $("btn-fatek-chercher").disabled = true;
+  msg.className = "msg";
+  msg.textContent = "Recherche sur " + port + " : vitesses et formats (environ 1 min)...";
+  try {
+    const r = await api("POST", "/api/fatek/chercher", { port, station: Number(field("station") || 1) });
+    msg.textContent = r.texte + (r.trouve ? " Reglages remplis : cliquer sur Connecter." : "");
+    msg.className = "msg" + (r.trouve ? "" : " err");
+    for (const [k, v] of Object.entries(r.reglages || {})) {
+      const input = document.querySelector(`#reglages input[name="${k}"]`);
+      if (input) input.value = v;
+      localStorageSet("reglage-fatek-" + k, String(v));
+    }
+  } catch (e) {
+    msg.textContent = e.message;
+    msg.className = "msg err";
+  } finally {
+    $("btn-fatek-chercher").disabled = false;
+  }
+}
+
 async function searchWago() {
   await autoSearch();
 }
@@ -1825,6 +1850,7 @@ async function init() {
   $("btn-visu").addEventListener("click", () => setMonitoring(!monitoring));
   $("btn-pana-chercher").addEventListener("click", searchFp0r);
   $("btn-delta-chercher").addEventListener("click", () => searchDelta("chercher"));
+  $("btn-fatek-chercher").addEventListener("click", searchFatek);
   $("btn-delta-ihm").addEventListener("click", () => searchDelta("ihm"));
   setMonitoring(monitoring);
   $("btn-ecrire").addEventListener("click", writeValues);
