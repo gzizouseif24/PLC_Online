@@ -27,7 +27,7 @@ The browser opens on `http://localhost:8000`. The server only listens on this PC
 | Brand | Connection | Default settings | Tested on a real PLC |
 |---|---|---|---|
 | Siemens S7-300 | USB MPI adapter + STEP 7 driver (Windows) | MPI 2, rack 0, slot 2 | yes (315-2 DP) |
-| Siemens S7-1200 | Ethernet, S7 protocol (port 102, no Siemens software) | IP, rack 0, slot 1 | not yet |
+| Siemens S7-1200 | Ethernet, S7 protocol (port 102, no Siemens software) | IP, rack 0, slot 1 | partly (DB and Q read/write, tank demo program) |
 | Siemens S7-200 | RS-232/PPI cable on a COM port (no Siemens software) | 9600 8E1, address 2 | yes (CPU 224, bench) |
 | Schneider TSX Micro / Premium | TSX PCX 1031 cable, TER port | 9600 8O1 | yes (TSX 3721) |
 | WAGO 750 (Ethernet coupler) | Ethernet, Modbus TCP | automatic search | yes (750-352) |
@@ -90,6 +90,9 @@ Not every tab exists for every brand. The page shows only the tabs that work wit
     test of the CPU's built-in inputs.
   - Not possible through this protocol: program copy / restore, RUN / STOP, clock, module list. Those need
     S7comm-plus (TIA Portal). Timers and counters are IEC instances in DBs: read them as DB addresses.
+  - Bench (2026-12-05, real S7-1200 at 192.168.0.1, rack 0 slot 1, PUT/GET on): connection, DB1 bit / REAL / Int /
+    Word read and write and Q read all work. `tools/s71200_tank_test.py` drives the tank-filling demo program
+    (DB_HMI = DB1) through tests T1..T9 and passed 9 / 9. See [docs/s7-1200.md](docs/s7-1200.md).
 - **Siemens S7-200**:
   - Pure Python over the RS-232/PPI cable: no Micro/WIN, no 32-bit Python.
   - CPU, modules (SMB8..SMB21) and their addresses, faults (SM bits), V memory copies.
@@ -141,6 +144,7 @@ python tools/<brand>.py --help
 |---|---|
 | `tools/siemens.py` (32-bit Python) | etat, diagnostic, modules, config, sauvegarder-config, sauvegarder-programme, comparer, restaurer, importer-projet, surveiller, ecrire, lire |
 | `tools/s71200.py` | etat, lire, ecrire, suivre (`--csv`), entrees, szl (`--trace`, `--demo`) |
+| `tools/s71200_tank_test.py` | tests T1..T9 of the tank demo program (`--ip`, `--tests T1,T5`, `--sim`, `--trace`); T7 log in CSV |
 | `tools/s7200.py` | etat, lire, ecrire, televerser, charger, stl, brut (`--trace` shows every PPI frame) |
 | `tools/tsx.py` | etat, lire, surveiller, ecrire, run, stop, horloge, sauvegarder, comparer, restaurer, sauvegarder-donnees, restaurer-donnees, chercher-es |
 | `tools/omron.py` | etat, erreurs, parametres, lire, surveiller, ecrire, run, monitor, programme, sauvegarder-donnees, restaurer-donnees, sauvegarder, comparer |
