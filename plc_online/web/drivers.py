@@ -14,6 +14,7 @@ from pathlib import Path
 
 from plc_online.protocols import s7_program as program
 from plc_online.protocols.delta import DeltaError
+from plc_online.protocols.fatek import FatekError, PlcRefused as FatekRefused
 from plc_online.protocols.modbus import ModbusError, PlcRefused
 from plc_online.protocols.mewtocol import MewtocolError, PlcRefused as MewtocolRefused
 from plc_online.protocols.logix import LogixError, TagRefused
@@ -420,7 +421,8 @@ class DemoS7:
 
 DEFAULT_BACKUPS = Path.home() / "PLC Online" / "sauvegardes" / "s7-300"
 DEFAULT_TSX_BACKUPS = Path.home() / "PLC Online" / "sauvegardes" / "tsx"
-LINK_ERRORS = (S7Error, UniteError, OSError, ModbusError, MewtocolError, LogixError, FxError, HostLinkError, PpiError)
+LINK_ERRORS = (S7Error, UniteError, OSError, ModbusError, MewtocolError, LogixError, FxError, HostLinkError, PpiError,
+               FatekError)
 BACKUP_ID = re.compile(r"^[\w\-. ]+$")
 
 
@@ -637,13 +639,14 @@ FP0R_FEATURES = ["donnees", "runstop", "changements", "test_entrees", "programme
 LOGIX_FEATURES = ["axes"]
 OMRON_FEATURES = ["donnees", "runstop", "monitor", "programme", "changements", "test_entrees"]
 MODICON_FEATURES = ["changements"]
+FATEK_FEATURES = ["donnees", "runstop", "changements", "test_entrees"]
 S71200_FEATURES = ["changements", "test_entrees"]
 S7200_FEATURES = ["donnees", "runstop", "programme", "changements", "test_entrees"]
 FX_FEATURES = ["donnees", "horloge", "runstop", "programme", "changements", "test_entrees"]
 
 
 def _brands():
-    from plc_online.web import (delta_web, logix_web, melsec_web, modicon_web, omron_web, panasonic_web, s7200_web,
+    from plc_online.web import (delta_web, fatek_web, logix_web, melsec_web, modicon_web, omron_web, panasonic_web, s7200_web,
                                 s71200_web, tsx_web, wago_web)
     return {
         "s7-300": {"nom": "Siemens S7-300", "disponible": True, "famille": "s7", "fonctions": S7_FEATURES,
@@ -672,6 +675,10 @@ def _brands():
                   "fonctions": DELTA_FEATURES, "reglages": delta_web.SETTINGS},
         "demo-delta": {"nom": "Demo (Delta DVP28SV simule)", "disponible": True, "famille": "delta",
                        "fonctions": DELTA_FEATURES, "reglages": []},
+        "fatek": {"nom": "Fatek FBs (port 0, protocole FATEK)", "disponible": True, "famille": "fatek",
+                  "fonctions": FATEK_FEATURES, "reglages": fatek_web.SETTINGS},
+        "demo-fatek": {"nom": "Demo (Fatek FBs-20MC simule)", "disponible": True, "famille": "fatek",
+                       "fonctions": FATEK_FEATURES, "reglages": []},
         "logix": {"nom": "Allen-Bradley ControlLogix / GuardLogix (Ethernet)", "disponible": True, "famille": "logix",
                   "fonctions": LOGIX_FEATURES, "reglages": logix_web.SETTINGS},
         "demo-logix": {"nom": "Demo (GuardLogix 5580 + Kinetix 5500 simules)", "disponible": True, "famille": "logix",
@@ -722,6 +729,7 @@ class Session:
         from plc_online.web.modicon_web import ModiconOps
         from plc_online.web.s7200_web import S7200Ops
         from plc_online.web.s71200_web import S71200Ops
+        from plc_online.web.fatek_web import FatekOps
         self.lock = threading.Lock()
         self.plc, self.brand, self.settings = None, None, {}
         self.opener = opener or open_plc
@@ -737,6 +745,7 @@ class Session:
         self.modicon = ModiconOps(self)
         self.s7200 = S7200Ops(self)
         self.s71200 = S71200Ops(self)
+        self.fatek = FatekOps(self)
         self.job = None                   # long operation running in the background
         self.last_status = None
 
@@ -763,7 +772,7 @@ class Session:
         """TsxOps when a TSX is connected, None for the S7-300 (methods of this class)."""
         return {"tsx": self.tsx, "wago": self.wago, "delta": self.delta, "panasonic": self.fp0r, "logix": self.logix,
                 "mitsubishi": self.fx, "omron": self.omron,
-                "modicon": self.modicon, "s7200": self.s7200, "s71200": self.s71200}.get(self.family)
+                "modicon": self.modicon, "s7200": self.s7200, "s71200": self.s71200, "fatek": self.fatek}.get(self.family)
 
     def busy(self) -> str:
         j = self.job
@@ -980,11 +989,12 @@ class Session:
                     self._close()
                     raise DriverError(f"Liaison perdue : {e}") from None
                 raise DriverError(f"Refuse par l'automate : {e}") from None
-            except (PlcRefused, MewtocolRefused, TagRefused, FxRefused, HostLinkRefused, FinsRefused, PpiRefused, S7Refused) as e:
+            except (PlcRefused, MewtocolRefused, TagRefused, FxRefused, HostLinkRefused, FinsRefused, PpiRefused, S7Refused, FatekRefused) as e:
                 raise DriverError(f"Refuse : {e}") from None
             except DeltaError as e:
                 raise DriverError(str(e)) from None
-            except (S7Error, OSError, ModbusError, MewtocolError, LogixError, FxError, HostLinkError, PpiError) as e:
+            except (S7Error, OSError, ModbusError, MewtocolError, LogixError, FxError, HostLinkError, PpiError,
+                    FatekError) as e:
                 self._close()
                 raise DriverError(f"Liaison perdue : {e}") from None
 
@@ -992,13 +1002,13 @@ class Session:
 
     def _tsx_only(self):
         """Ops of the brands with a Donnees tab (TSX, Delta)."""
-        if self.family not in ("tsx", "delta", "panasonic", "mitsubishi", "omron", "s7200"):
+        if self.family not in ("tsx", "delta", "panasonic", "mitsubishi", "omron", "s7200", "fatek"):
             raise DriverError("Sauvegarde des donnees : pas pour cet automate")
         return self._ops()
 
     def _data_ops(self):
         return {"delta": self.delta, "panasonic": self.fp0r, "mitsubishi": self.fx, "omron": self.omron,
-                "s7200": self.s7200}.get(self.family, self.tsx)
+                "s7200": self.s7200, "fatek": self.fatek}.get(self.family, self.tsx)
 
     def data_list(self) -> dict:
         return self._data_ops().data_list()
@@ -1073,6 +1083,9 @@ def open_plc(brand: str, settings: dict):
     if brand in ("delta", "demo-delta"):
         from plc_online.web import delta_web
         return delta_web.demo_delta() if brand == "demo-delta" else delta_web.open_delta(settings)
+    if brand in ("fatek", "demo-fatek"):
+        from plc_online.web import fatek_web
+        return fatek_web.demo_fatek() if brand == "demo-fatek" else fatek_web.open_fatek(settings)
     if brand in ("s7-1200", "demo-s7-1200"):
         from plc_online.web import s71200_web
         return s71200_web.demo_s71200() if brand == "demo-s7-1200" else s71200_web.open_s71200(settings)
