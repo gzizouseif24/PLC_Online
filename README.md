@@ -27,7 +27,7 @@ The browser opens on `http://localhost:8000`. The server only listens on this PC
 | Brand | Connection | Default settings | Tested on a real PLC |
 |---|---|---|---|
 | Siemens S7-300 | USB MPI adapter + STEP 7 driver (Windows) | MPI 2, rack 0, slot 2 | yes (315-2 DP) |
-| Fatek FBs | RS-232 on port 0, FATEK protocol | 9600 7E1, station 1 | not yet |
+| Fatek FBs | RS-232 on port 0, FATEK protocol | 9600 7E1, station 1 (bench: 38400) | link only (status read) |
 | Siemens S7-1200 | Ethernet, S7 protocol (port 102, no Siemens software) | IP, rack 0, slot 1 | partly (DB and Q read/write, tank demo program) |
 | Siemens S7-200 | RS-232/PPI cable on a COM port (no Siemens software) | 9600 8E1, address 2 | yes (CPU 224, bench) |
 | Schneider TSX Micro / Premium | TSX PCX 1031 cable, TER port | 9600 8O1 | yes (TSX 3721) |
@@ -88,8 +88,8 @@ Not every tab exists for every brand. The page shows only the tabs that work wit
     watch and write of R, D, F, RT, RC, WX..WS, X, Y, M, S (formats dint and real on two registers), change log,
     built-in inputs test, data copies of R0..R3839 and D (save, compare, restore).
   - The program copy is not in the published protocol: WinProladder.
-  - Port 0 settings: 9600 7E1, station 1 by default (station 1 is the factory default in the manual; 9600 7E1 comes
-    from HMI connection guides). Check them in WinProladder if the PLC does not answer.
+  - Port 0 settings: as in the WinProladder connection (bench PLC: 38400 7E1, station 1). The tool keeps DTR / RTS
+    off: the bench PLC does not answer with them on. `tools/fatek.py chercher` tries every usual setting.
 - **Siemens S7-1200**:
   - Pure Python over Ethernet (S7 base protocol, ISO-on-TCP port 102): no TIA Portal needed on the laptop.
   - In TIA Portal, once per CPU: *Protection & Security > Connection mechanisms > Permit access with PUT/GET*
@@ -152,7 +152,7 @@ python tools/<brand>.py --help
 | Tool | Commands |
 |---|---|
 | `tools/siemens.py` (32-bit Python) | etat, diagnostic, modules, config, sauvegarder-config, sauvegarder-programme, comparer, restaurer, importer-projet, surveiller, ecrire, lire |
-| `tools/fatek.py` | etat, lire, ecrire, suivre (`--csv`), entrees, run, stop, sauvegarder-donnees, restaurer-donnees, commande (`--trace`, `--demo`) |
+| `tools/fatek.py` | chercher, etat, lire, ecrire, suivre (`--csv`), entrees, run, stop, sauvegarder-donnees, restaurer-donnees, commande (`--trace`, `--demo`) |
 | `tools/s71200.py` | etat, lire, ecrire, suivre (`--csv`), entrees, szl (`--trace`, `--demo`) |
 | `tools/s71200_tank_test.py` | tests T1..T9 of the tank demo program (`--ip`, `--tests T1,T5`, `--sim`, `--trace`); T7 log in CSV |
 | `tools/s7200.py` | etat, lire, ecrire, televerser, charger, stl, brut (`--trace` shows every PPI frame) |

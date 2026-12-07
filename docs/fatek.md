@@ -12,6 +12,11 @@ Port 0 of the main unit (RS-232), FATEK protocol. The PLC is a slave: station 1.
 factory default 1. Serial settings: 9600 baud, 7 data bits, even parity, 1 stop bit by default in this tool
 (values of the HMI connection guides, e.g. Maple Systems for the FB / FBs series; not stated in Appendix 1).
 
+Bench, 2026-12-07 (real FBs, USB-RS232 adapter on COM6, WinProladder profile 38400 7E1 station 1):
+`tools/fatek.py chercher` found one working setting, **38400 7E1 with DTR and RTS off**. With DTR / RTS on
+(pyserial's default) the PLC sent nothing back. The driver now opens the port with both lines off.
+First answer to command 40: `02 "01" "40" "0" "01" "43" "00" "1F" 03`: no error, STATUS 1 = 01 (RUN, no fault).
+
 ## Frame
 
 ```
@@ -58,7 +63,7 @@ memory map: not copied, not restored. Restore writes only the words that differ,
 
 ## To check on the bench
 
-- Port 0 settings and station; the loop-back test in *Diagnostic*.
+- The loop-back test in *Diagnostic*.
 - Command 53 on the real unit: type, points and OS bytes; the model name shown.
 - RUN / STOP from the tool; the error code when the program cannot run.
 - 32-bit values (dint / real): word order on two registers, against WinProladder.

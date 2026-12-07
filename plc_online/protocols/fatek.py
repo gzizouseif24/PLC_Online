@@ -205,8 +205,13 @@ class Fatek:
 
 
 def open_fatek(port_name: str, baud=9600, parity="E", bits=7, stop=1, station=1, timeout=0.5, trace=False):
-    from plc_online.protocols.modbus import open_serial
-    ser = open_serial(port_name, baud, parity, stop, timeout, bytesize=bits)
+    """DTR and RTS are kept off from the moment the port opens: on the bench FBs (38400 7E1, 2026-12-07) the PLC
+    answers only with both lines off (tools/fatek.py chercher), as WinProladder drives them."""
+    import serial
+    ser = serial.Serial()
+    ser.port, ser.baudrate, ser.bytesize, ser.parity, ser.stopbits, ser.timeout = port_name, baud, bits, parity, stop, timeout
+    ser.dtr = ser.rts = False
+    ser.open()
     return Fatek(ser, station, log=print if trace else None)
 
 
