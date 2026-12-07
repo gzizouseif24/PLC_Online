@@ -15,6 +15,7 @@ Commands used: 40 status, 41 RUN/STOP, 44 read discretes (1..256), 45 write disc
 46 read registers (1..64 words, 32 for 32-bit), 47 write registers (same), 4E loop back, 53 detailed status.
 """
 import re
+import time
 
 STX, ETX = 0x02, 0x03
 ERRORS = {"2": "valeur illegale", "4": "format illegal ou commande impossible",
@@ -113,21 +114,34 @@ class Fatek:
     def __exit__(self, *exc):
         self.close()
 
+    TRIES = 3
+
     def command(self, code: str, data: str = "") -> str:
+        """One command; resent up to TRIES times when nothing (or a damaged frame) comes back.
+        An error code from the PLC (PlcRefused) is not retried."""
         frame = build(self.station, code, data)
-        self.log(f"-> {frame!r}")
-        if hasattr(self.port, "reset_input_buffer"):
-            self.port.reset_input_buffer()
-        try:
-            self.port.write(frame)
-            answer = self.port.read_until(bytes([ETX]))
-        except OSError as e:
-            raise FatekError(f"port serie : {e}") from None
-        self.log(f"<- {answer!r}")
-        if not answer:
-            raise FatekError("pas de reponse (cable, vitesse, parite, station ?)")
-        start = answer.rfind(bytes([STX]))
-        return parse(answer[start:] if start >= 0 else answer, self.station, code)
+        last = None
+        for attempt in range(1, self.TRIES + 1):
+            self.log(f"-> {frame!r}" + (f"  (essai {attempt})" if attempt > 1 else ""))
+            if hasattr(self.port, "reset_input_buffer"):
+                self.port.reset_input_buffer()
+            try:
+                self.port.write(frame)
+                answer = self.port.read_until(bytes([ETX]))
+            except OSError as e:
+                raise FatekError(f"port serie : {e}") from None
+            self.log(f"<- {answer!r}")
+            if not answer:
+                last = FatekError("pas de reponse (cable, vitesse, parite, station ?)")
+                continue
+            start = answer.rfind(bytes([STX]))
+            try:
+                return parse(answer[start:] if start >= 0 else answer, self.station, code)
+            except PlcRefused:
+                raise
+            except FatekError as e:
+                last = e
+        raise last
 
     # ---- status, RUN / STOP ----
 
@@ -212,6 +226,8 @@ def open_fatek(port_name: str, baud=9600, parity="E", bits=7, stop=1, station=1,
     ser.port, ser.baudrate, ser.bytesize, ser.parity, ser.stopbits, ser.timeout = port_name, baud, bits, parity, stop, timeout
     ser.dtr = ser.rts = False
     ser.open()
+    time.sleep(0.1)                                    # let the adapter and the PLC port settle
+    ser.reset_input_buffer()
     return Fatek(ser, station, log=print if trace else None)
 
 

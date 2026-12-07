@@ -97,3 +97,28 @@ class SessionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RetryTests(unittest.TestCase):
+    def test_first_frame_lost_then_answer(self):
+        port = w.DemoPort()
+        real_write, lost = port.write, []
+
+        def write(frame):
+            if not lost:
+                lost.append(frame)                  # first frame after opening: no answer
+                port.buf = b""
+                return
+            real_write(frame)
+        port.write = write
+        plc = fk.Fatek(port, 1)
+        self.assertEqual(plc.read_words("R", 100, 1), [1234])
+
+    def test_error_code_is_not_retried(self):
+        port = w.DemoPort()
+        sent = []
+        real_write = port.write
+        port.write = lambda f: (sent.append(f), real_write(f))
+        with self.assertRaises(fk.PlcRefused):
+            fk.Fatek(port, 1).read_words("R", 9000, 1)
+        self.assertEqual(len(sent), 1)
