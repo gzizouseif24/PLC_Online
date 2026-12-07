@@ -722,6 +722,30 @@ const I18N = (() => {
     "1. Lire, entree a 0": "1. Read, input at 0", "2. Lire, entree a 1": "2. Read, input at 1", "3. Lire, entree revenue a 0": "3. Read, input back at 0",
     "Indiquer l'entree basculee (ex. %I1.3) avant l'etape 3.": "Give the input switched (e.g. %I1.3) before step 3.",
     "Faire les etapes dans l'ordre : A, B puis C": "Do the steps in order: A, B then C",
+    // Fatek
+    "Fatek FBs (port 0, protocole FATEK)": "Fatek FBs (port 0, FATEK protocol)", "Demo (Fatek FBs-20MC simule)": "Demo (simulated Fatek FBs-20MC)",
+    "Port COM (port 0 de l'automate)": "COM port (PLC port 0)", "Bits de donnees (7 ou 8)": "Data bits (7 or 8)",
+    "Fatek FBs : cable RS-232 sur le port 0 de l'unite,": "Fatek FBs: RS-232 cable on the main unit's port 0,",
+    "WinProladder ferme": "WinProladder closed",
+    ". Protocole FATEK, station 1 (defaut usine). Port 0 : 9600 bauds, 7 bits, parite paire, comme les guides de raccordement IHM ; sinon reprendre les reglages du port dans WinProladder. RUN / STOP a distance ; copie du programme : WinProladder.":
+      ". FATEK protocol, station 1 (factory default). Port 0: 9600 baud, 7 bits, even parity, as in the HMI connection guides; otherwise use the port settings from WinProladder. Remote RUN / STOP; program copy: WinProladder.",
+    "R100, D10, F0 (mots), RT2 / RC5 (valeur des temporisations / compteurs, RC200+ sur 32 bits), WX0 / WY8 (16 bits en mot), M5, X0, Y3, S0. Formats real et dint : 32 bits sur deux registres. Ecriture : R, D, F, RT, RC, WY, WM, M, Y, S.":
+      "R100, D10, F0 (words), RT2 / RC5 (timer / counter values, RC200+ on 32 bits), WX0 / WY8 (16 bits as a word), M5, X0, Y3, S0. Real and dint formats: 32 bits on two registers. Writing: R, D, F, RT, RC, WY, WM, M, Y, S.",
+    "Copie des registres de donnees R0..R3839 et D (recettes, compteurs, reglages), sans le programme ni les registres systeme.":
+      "Copy of the data registers R0..R3839 and D (recipes, counters, settings), without the program or the system registers.",
+    "Etat de l'automate (commande 53) : unite, OS, taille du programme, zones ; test de boucle.":
+      "PLC state (command 53): main unit, OS, program size, areas; loop-back test.",
+    "Etat (STATUS 1)": "State (STATUS 1)", "Programme ladder": "Ladder program", "Zones": "Areas",
+    "E/S de l'unite (capacite)": "Unit I/O (capacity)", "Etat detaille (commande 53)": "Detailed state (command 53)",
+    "Test de boucle (4E)": "Loop-back test (4E)", "copie du programme : WinProladder": "program copy: WinProladder",
+    "Pile faible": "Battery low", "Erreur de somme du programme ladder : recharger le programme": "Ladder program checksum error: load the program again",
+    "Chien de garde (WDT) declenche : cycle trop long": "Watchdog (WDT) tripped: scan too long", "Arret d'urgence actif": "Emergency stop active",
+    "Modules d'extension : surveiller leurs X dans l'onglet Surveillance.": "Expansion modules: watch their X in the Watch tab.",
+    "Unite non reconnue : 12 entrees supposees (X0..X11).": "Unit not recognized: 12 inputs assumed (X0..X11).",
+    "Entrees 24 V DC : commun S/S relie au 0 V (capteurs PNP) ou au +24 V (capteurs NPN). Voir le schema de l'unite.":
+      "24 V DC inputs: common S/S tied to 0 V (PNP sensors) or to +24 V (NPN sensors). See the unit wiring diagram.",
+    "adresse illegale (hors de la zone de l'automate)": "illegal address (outside the PLC area)",
+    "Fatek FBs : fonction non disponible (copie du programme : WinProladder)": "Fatek FBs: function not available (program copy: WinProladder)",
     // S7-1200
     "Siemens S7-1200 (Ethernet)": "Siemens S7-1200 (Ethernet)", "Demo (S7-1200 CPU 1214C simule)": "Demo (simulated S7-1200 CPU 1214C)",
     "Adresse IP de la CPU": "CPU IP address", "Adresse IP de la CPU manquante": "CPU IP address missing",

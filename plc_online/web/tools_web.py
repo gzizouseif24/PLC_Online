@@ -10,6 +10,7 @@ BLOCK_ZONES = {
     "delta": [("D", True), ("T", True), ("C", True), ("M", False), ("X", False), ("Y", False), ("S", False)],
     "mitsubishi": [("D", True), ("T", True), ("C", True), ("M", False), ("X", False), ("Y", False), ("S", False)],
     "s7200": [("VW", True), ("VB", True), ("MB", True), ("IB", True), ("QB", True), ("SMB", True), ("AIW", True)],
+    "fatek": [("R", True), ("D", True), ("RT", True), ("RC", True), ("M", False), ("X", False), ("Y", False), ("S", False)],
     "s71200": [("MW", True), ("MB", True), ("IB", True), ("QB", True)],
     "modicon": [("MW", True), ("IW", True), ("M", False), ("I", False)],
     "omron": [("D", True), ("CIO", True), ("W", True), ("H", True), ("A", True), ("T", True), ("C", True)],
@@ -44,6 +45,9 @@ def read_block(family: str, plc, zone: str, start: int, count: int) -> dict:
     if family == "s71200":
         from plc_online.web import s71200_web
         return s71200_web.read_block(plc, zone, start, count)
+    if family == "fatek":
+        from plc_online.web import fatek_web
+        return fatek_web.read_block(plc, zone, start, count)
     if family == "modicon":
         from plc_online.web import modicon_web
         return modicon_web.read_block(plc, zone, start, count)
@@ -105,6 +109,9 @@ def inputs(family: str, plc) -> dict:
     if family == "s71200":
         from plc_online.web import s71200_web
         return s71200_web.inputs(plc)
+    if family == "fatek":
+        from plc_online.web import fatek_web
+        return fatek_web.inputs(plc)
     raise _drv().DriverError("Test des entrees : Panasonic, Mitsubishi, Delta et Omron")
 
 
