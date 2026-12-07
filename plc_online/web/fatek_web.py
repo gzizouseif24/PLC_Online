@@ -123,6 +123,7 @@ class DemoPort:
         self.regs["R"][100] = 1234
         self.regs["D"][10], self.regs["D"][11] = struct.unpack(">HH", struct.pack(">f", 21.5))[::-1]
         self.regs["RC"][5] = 42
+        self.disabled = {"X": set(), "Y": set()}
         self.buf = b""
 
     def reset_input_buffer(self):
@@ -172,6 +173,13 @@ class DemoPort:
                 return self._answer(code, "0")
             if code == "4E":
                 return self._answer(code, data)
+            if code == "43":
+                n = int(data[:2], 16) or 256
+                kind, start = data[2], int(data[3:7])
+                if start + n > len(self.bits[kind]):
+                    return self._answer(code, "A")
+                off = self.disabled.get(kind, set())
+                return self._answer(code, "0" + "".join("1" if start + i in off else "0" for i in range(n)))
             if code in ("44", "45"):
                 n = int(data[:2], 16) or 256
                 kind, start = data[2], int(data[3:7])
@@ -230,6 +238,29 @@ def model(st: dict) -> str:
     return f"Fatek FBs (unite 16#{st['type']:02X}, points 16#{st['points']:02X})"
 
 
+def disabled_points(plc) -> list:
+    """['Y0', ...]: discretes DISABLED with command 43. A disabled output no longer follows the program and
+    keeps the state forced by the user (Manual I, 8.2); None when the PLC refuses the command."""
+    out = []
+    try:
+        for kind in "XY":
+            out += [f"{kind}{i}" for i, off in enumerate(plc.read_disabled(kind, 0, 256)) if off]
+    except fk.PlcRefused:
+        return None
+    return out
+
+
+def cpu_error(plc):
+    """(raw R4049, text) or None when R4049 cannot be read."""
+    try:
+        v = plc.read_words("R", fk.CPU_STATUS, 1)[0]
+    except fk.PlcRefused:
+        return None
+    if not v:
+        return v, "aucun defaut"
+    return v, fk.CPU_ERRORS.get(v & 0xFF, "code non documente")
+
+
 def fatek_status(plc) -> dict:
     out = {"marque": "Fatek FBs", "alertes": [], "voyants": [], "details": [], "reference": ""}
     try:
@@ -248,12 +279,46 @@ def fatek_status(plc) -> dict:
                       (4, "Chien de garde (WDT) declenche : cycle trop long"), (6, "Arret d'urgence actif")):
         if s1 >> bit & 1:
             out["alertes"].append(text)
+    err = cpu_error(plc)
+    if err:
+        out["details"].append(("Etat CPU (R4049)", f"16#{err[0]:04X} : {err[1]}"))
+        if err[0]:
+            out["alertes"].append(f"R4049 = 16#{err[0]:04X} : {err[1]}. Le voyant ERR clignote et Y0..Y3 affichent "
+                                  "le code (ces sorties sont alors coupees).")
+    off = disabled_points(plc)
+    plc.disabled = off
+    if off:
+        out["details"].append(("Points desactives", ", ".join(off[:24]) + (" ..." if len(off) > 24 else "")))
+        out["alertes"].append(f"{len(off)} point(s) desactive(s) (Disable) : {', '.join(off[:12])}"
+                              f"{' ...' if len(off) > 12 else ''}. Ils ne suivent plus le programme ni l'entree reelle ; "
+                              "les reactiver dans WinProladder (Enable).")
     out["voyants"] = [{"nom": "RUN", "texte": "RUN", "allume": bool(s1 & 1), "clignote": False, "defaut": False},
-                      {"nom": "ERR", "texte": "Defaut", "allume": bool(s1 & 0x56), "clignote": False,
-                       "defaut": bool(s1 & 0x56)}]
+                      {"nom": "ERR", "texte": "Defaut", "allume": bool(s1 & 0x56) or bool(err and err[0]),
+                       "clignote": False, "defaut": bool(s1 & 0x56) or bool(err and err[0])}]
     out["details"].append(("Liaison", f"station {plc.station}"))
     out["details"].append(("Non disponible", "copie du programme : WinProladder"))
     return out
+
+
+def unit_io(d):
+    """(inputs, outputs) of the main unit from command 53, None when the unit code is not in the manual."""
+    return fk.UNIT_IO.get(fk.UNIT_POINTS.get(d["points"])) if d else None
+
+
+def io_row(plc, pos, kind, count, label, off):
+    try:
+        bits = plc.read_bits(kind, 0, count)
+        values, ok, etat = " ".join(str(int(b)) for b in bits), True, "ok"
+    except fk.FatekError as e:
+        values, ok, etat = f"non lu ({e})", False, "non lu"
+    forced = [f"{kind}{i}" for i in range(count) if f"{kind}{i}" in (off or [])]
+    if forced:
+        ok, etat = False, "desactive"
+    return {"emplacement": pos, "type": label, "adresse": f"{kind}0..{kind}{count - 1}",
+            "configure": {"code": "", "nom": label, "references": f"{count} voies"},
+            "en_place": {"code": "", "nom": values, "references": ("desactives : " + ", ".join(forced)) if forced else ""},
+            "etat": etat, "ok": ok,
+            "variables": [{"adresse": f"{kind}{i}", "libelle": f"{label} {i}"} for i in range(count)]}
 
 
 def fatek_diagnostic(plc) -> dict:
@@ -261,13 +326,32 @@ def fatek_diagnostic(plc) -> dict:
     rows = list(st["details"])
     d = getattr(plc, "detail", None)
     if d:
-        rows += [("E/S de l'unite (capacite)", f"DI {d['di']}, DO {d['do']}, AI {d['ai']}, AO {d['ao']}"),
+        rows += [("E/S declarees (commande 53)", f"DI {d['di']}, DO {d['do']}, AI {d['ai']}, AO {d['ao']}"),
                  ("Etat detaille (commande 53)", d["brut"][:56] + "...")]
     try:
         rows.append(("Test de boucle (4E)", "OK" if plc.loop_back() else "reponse differente"))
     except fk.FatekError as e:
         rows.append(("Test de boucle (4E)", str(e)))
-    return {"alertes": st["alertes"], "config_compilee": "", "modules": [], "systeme": [], "parametres_cpu": rows}
+    io = unit_io(d)
+    name = model(d) if d else "Fatek FBs"
+    off = getattr(plc, "disabled", None)
+    if io:
+        modules = [io_row(plc, 0, "X", io[0], f"{name} entrees", off), io_row(plc, 0, "Y", io[1], f"{name} sorties", off)]
+    else:
+        modules = [io_row(plc, 0, "X", 16, "Unite (type inconnu) X0..X15", off),
+                   io_row(plc, 0, "Y", 16, "Unite (type inconnu) Y0..Y15", off)]
+    systeme = []
+    err = cpu_error(plc)
+    if err:
+        systeme.append({"adresse": "R4049", "valeur": f"{err[0]}  (16#{err[0]:04X})", "texte": f"Etat CPU : {err[1]}",
+                        "ok": not err[0]})
+    if off is not None:
+        systeme.append({"adresse": "X / Y", "valeur": str(len(off)),
+                        "texte": "Points desactives (commande 43)" + (" : " + ", ".join(off[:24]) if off else ""),
+                        "ok": not off})
+    rows.append(("Modules d'extension", "detectes par la CPU au demarrage, non listes par le protocole FATEK ; "
+                                        "leurs X / Y suivent ceux de l'unite. Configuration invalide : R4049 code 8 ou 9."))
+    return {"alertes": st["alertes"], "config_compilee": "", "modules": modules, "systeme": systeme, "parametres_cpu": rows}
 
 
 # ---- values ----
@@ -387,7 +471,7 @@ def inputs(plc) -> dict:
             d = plc.detailed_status()
         except fk.PlcRefused:
             d = None
-    io = fk.UNIT_IO.get(fk.UNIT_POINTS.get(d["points"])) if d else None
+    io = unit_io(d)
     count = io[0] if io else 12
     notes = [] if io else ["Unite non reconnue : 12 entrees supposees (X0..X11)."]
     notes.append("Modules d'extension : surveiller leurs X dans l'onglet Surveillance.")

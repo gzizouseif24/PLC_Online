@@ -11,7 +11,7 @@ Components (Appendix 1-3):
     16-bit reg.   6 chars   R00000 D00000 F00000  RT0000 RC0000  WX0000 WY0000 WM0000 WS0000 WT0000 WC0000
     32-bit reg.   7 chars   DR00000 DD00000 DF00000  DRT0000 DRC0000  DWX0000 ...
     WX/WY/WM/WS: 16 discretes as a word, number a multiple of 8.
-Commands used: 40 status, 41 RUN/STOP, 44 read discretes (1..256), 45 write discretes (1..256),
+Commands used: 40 status, 41 RUN/STOP, 43 ENABLE/DISABLE status of discretes ('1' = disabled), 44 read discretes (1..256), 45 write discretes (1..256),
 46 read registers (1..64 words, 32 for 32-bit), 47 write registers (same), 4E loop back, 53 detailed status.
 """
 import re
@@ -33,6 +33,13 @@ UNIT_TYPES = {0x00: "MA", 0x01: "MC"}
 UNIT_POINTS = {0x00: 10, 0x01: 14, 0x02: 20}      # only the codes the manual lists
 # built-in inputs / outputs of the FBs main units (FBs catalogue): 10 points 6/4, 14 points 8/6, 20 points 12/8
 UNIT_IO = {10: (6, 4), 14: (8, 6), 20: (12, 8)}
+# CPU status register R4049 / ERR LED blinking with the code on Y0..Y3 (Manual I, 8.3 and 3.1)
+CPU_ERRORS = {1: "fonction non prise en charge par cette CPU", 2: "ID automate different de l'ID du programme",
+              3: "erreur de somme du programme ladder", 4: "pile systeme anormale", 5: "chien de garde (WDT)",
+              6: "E/S de l'unite centrale depassees", 7: "erreur de syntaxe du programme",
+              8: "trop de modules d'extension (32 max.)", 9: "trop de points d'E/S d'extension (256 DI / 256 DO, 64 NI / 64 NO)",
+              10: "erreur CRC de la FLASH ROM systeme"}
+CPU_STATUS = 4049
 
 
 class FatekError(Exception):
@@ -181,6 +188,18 @@ class Fatek:
         while count > 0:
             n = min(count, MAX_BITS)
             raw = self.command("44", f"{n % 256:02X}{discrete_name(kind, start)}")
+            if len(raw) < n:
+                raise FatekError(f"reponse courte : {raw}")
+            out += [c == "1" for c in raw[:n]]
+            start, count = start + n, count - n
+        return out
+
+    def read_disabled(self, kind: str, start: int, count: int) -> list:
+        """Command 43: True for each discrete that is DISABLED (out of the program's control, Manual I 8.2)."""
+        out = []
+        while count > 0:
+            n = min(count, MAX_BITS)
+            raw = self.command("43", f"{n % 256:02X}{discrete_name(kind, start)}")
             if len(raw) < n:
                 raise FatekError(f"reponse courte : {raw}")
             out += [c == "1" for c in raw[:n]]

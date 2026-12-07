@@ -1635,7 +1635,7 @@ function renderDiagnostic(d) {
   $("diag-info").textContent = family === "logix" ? "Automate, modules du chassis 1756 emplacement par emplacement, axes en defaut."
     : family === "panasonic" ? "Relais et registres speciaux (R9000.., DT90000..), entrees / sorties integrees."
     : family === "delta" ? "Relais et registres speciaux (M1000.., D1000..), entrees / sorties."
-    : family === "fatek" ? "Etat de l'automate (commande 53) : unite, OS, taille du programme, zones ; test de boucle."
+    : family === "fatek" ? "Etat de l'automate (commandes 53 et 43, R4049) : unite, OS, defauts CPU, points desactives, entrees / sorties de l'unite."
     : family === "s7200" ? "Bits speciaux (SM) expliques, CPU et modules d'extension (SMB8..SMB21) avec leurs adresses et valeurs."
     : family === "omron" ? "Journal d'erreurs, erreurs fatales / non fatales, cartes de la table E/S avec leurs mots CIO, reglages automate."
     : family === "mitsubishi" ? "Relais et registres speciaux (M8000.., D8000..), entrees / sorties par unite (octal)."
