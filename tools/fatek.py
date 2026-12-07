@@ -11,6 +11,7 @@
     python tools/fatek.py sauvegarder-donnees [F.csv]   R0..R3839 et D dans un CSV
     python tools/fatek.py restaurer-donnees F.csv       reecrire les R / D differents du fichier
     python tools/fatek.py commande 40 [DONNEES]         trame brute (recherche), ex. commande 53
+    python tools/fatek.py chercher                      essayer les vitesses / formats / stations courants
 
 Options : --port COM4, --baud 9600, --parite E, --bits 7, --station 1, --trace (trames), --demo.
 Adresses : R, D, F (mots), RT / RC (temporisations / compteurs), WX / WY / WM / WS (16 bits en mot),
@@ -122,10 +123,51 @@ def cmd_restaurer(plc, path):
     print("Verification : " + ("OK" if not wrong else "differents apres ecriture : " + ", ".join(wrong[:20])))
 
 
+def cmd_chercher(port, station):
+    """Command 40 at every usual setting; prints every byte received, even a garbled one."""
+    import serial
+    from plc_online.protocols.modbus import open_serial
+    frame = fk.build(station, "40")
+    found = []
+    for baud in (38400, 9600, 19200, 57600, 115200, 4800):
+        for bits, parity in ((7, "E"), (8, "N"), (8, "E"), (7, "O"), (8, "O")):
+            try:
+                ser = open_serial(port, baud, parity, 1, 0.4, bytesize=bits)
+            except serial.SerialException as e:
+                from plc_online.web.tsx_web import port_error
+                print(f"Erreur : {port_error(port, e)}")
+                return
+            with ser:
+                for dtr in (True, False):
+                    ser.dtr = ser.rts = dtr
+                    time.sleep(0.05)
+                    ser.reset_input_buffer()
+                    ser.write(frame)
+                    got = ser.read_until(bytes([fk.ETX]))
+                    tag = f"{baud:6} {bits}{parity}1 DTR/RTS {'on ' if dtr else 'off'}"
+                    if got:
+                        try:
+                            fk.parse(got[got.rfind(2):], station, "40")
+                            print(f"   {tag} : REPONSE VALIDE {got!r}")
+                            found.append(tag)
+                        except fk.FatekError as e:
+                            print(f"   {tag} : octets recus {got!r} ({e})")
+                    else:
+                        print(f"   {tag} : rien", end="\r")
+    print(" " * 60)
+    if found:
+        print("Reglages qui marchent : " + " ; ".join(found))
+    else:
+        print("Aucune reponse, a aucun reglage : le probleme est le cable ou le port, pas les reglages.\n"
+              "  - WinProladder se connecte-t-il avec ce cable a l'instant (puis le fermer) ?\n"
+              "  - Le cable va-t-il bien sur le port 0 de l'unite (pas un port de communication ajoute) ?\n"
+              "  - COM6 est-il bien ce cable (Gestionnaire de peripheriques > Ports, debrancher / rebrancher) ?")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("commande", choices=["etat", "lire", "ecrire", "suivre", "entrees", "run", "stop",
-                                         "sauvegarder-donnees", "restaurer-donnees", "commande"])
+                                         "sauvegarder-donnees", "restaurer-donnees", "commande", "chercher"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--port", default="COM4")
     ap.add_argument("--baud", type=int, default=9600)
@@ -137,6 +179,10 @@ def main():
     ap.add_argument("--trace", action="store_true")
     ap.add_argument("--demo", action="store_true", help="FBs-20MC simule")
     a = ap.parse_args()
+    if a.commande == "chercher":
+        print(f"Recherche sur {a.port}, station {a.station} (environ 30 s)...")
+        cmd_chercher(a.port, a.station)
+        return 0
     try:
         if a.demo:
             plc = w.demo_fatek()
