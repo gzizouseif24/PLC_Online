@@ -69,6 +69,7 @@ function renderSettings() {
   $("delta-chercher").hidden = key !== "delta";
   $("hint-omron").hidden = key !== "omron";
   $("hint-s7200").hidden = key !== "s7-200";
+  $("hint-s71200").hidden = key !== "s7-1200";
   if (key === "wago") loadCards();
 }
 
@@ -142,6 +143,8 @@ function applyBrand(key) {
     ? "D100, M10, X17 et Y0 (en octal), T5 / C2 (valeur), S0. Ecriture : D, M, Y, T, C, S. Le format se change sur chaque ligne : real = flottant 32 bits sur D et D+1 (mot bas en premier), dint = entier 32 bits."
     : family === "s7200"
     ? "Bits : I0.0, Q0.1, M1.2, V100.3, SM0.5. Octets / mots / doubles : VB10, VW100, VD200 (format real), MB, IB, QB, SMB, SMW22. Analogique : AIW0, AQW0. Ecriture : Q, M, V, SM30+, AQ."
+    : family === "s71200"
+    ? "E/I, A/Q, M, DB10.DBX2.1, DB10.DBW2, DB10.DBD4 (format real). DB globaux sans acces optimise. Pas de T / Z (IEC dans un DB). Ecriture : Q, M, DB."
     : family === "modicon"
     ? "%MW (registres 03), %IW (04), %M (bits 01), %I (02). Lecture seule."
     : family === "omron"
@@ -153,7 +156,7 @@ function applyBrand(key) {
     : tsx
     ? "%MW, %MD, %KW, %KD, %SW, %M, %S (le % est facultatif). Ecriture : %MW et %MD. Le format se change sur chaque ligne."
     : "E/I, A/Q, M, DB10.DBW2, T5, Z2. Le format se change sur chaque ligne.";
-  $("ajout-adresse").placeholder = logix ? "Recipe_Speed, Program:Main.Count" : pana ? "DT100, WX0, X0, Y0, R10" : family === "delta" ? "D100, M10, X0, Y0" : family === "omron" ? "D100, 0.03, W10, H5, A400" : family === "s7200" ? "VW100, I0.0, Q0.1, SMW22, AIW0" : family === "modicon" ? "%MW10, %IW0, %M5, %I2" : mitsu ? "D100, M8000, X27, Y0" : family === "wago" ? "IW0, QW0, I0, Q0" : tsx ? "%MW10, %MD4, %M5, %I1.0" : "MW10, E0.0, DB10.DBD4";
+  $("ajout-adresse").placeholder = logix ? "Recipe_Speed, Program:Main.Count" : pana ? "DT100, WX0, X0, Y0, R10" : family === "delta" ? "D100, M10, X0, Y0" : family === "omron" ? "D100, 0.03, W10, H5, A400" : family === "s7200" ? "VW100, I0.0, Q0.1, SMW22, AIW0" : family === "s71200" ? "I0.0, Q0.1, MW10, DB1.DBD0:real" : family === "modicon" ? "%MW10, %IW0, %M5, %I2" : mitsu ? "D100, M8000, X27, Y0" : family === "wago" ? "IW0, QW0, I0, Q0" : tsx ? "%MW10, %MD4, %M5, %I1.0" : "MW10, E0.0, DB10.DBD4";
   $("titre-params").textContent = logix ? "Automate" : dataLike ? "Automate" : family === "wago" ? "Image process" : tsx ? "Automate" : "Parametres CPU";
   const head = $("table-rack").tHead.rows[0].cells;
   head[0].textContent = tsx || family === "wago" ? "Position" : dataLike ? "" : "Empl.";

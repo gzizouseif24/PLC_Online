@@ -722,6 +722,33 @@ const I18N = (() => {
     "1. Lire, entree a 0": "1. Read, input at 0", "2. Lire, entree a 1": "2. Read, input at 1", "3. Lire, entree revenue a 0": "3. Read, input back at 0",
     "Indiquer l'entree basculee (ex. %I1.3) avant l'etape 3.": "Give the input switched (e.g. %I1.3) before step 3.",
     "Faire les etapes dans l'ordre : A, B puis C": "Do the steps in order: A, B then C",
+    // S7-1200
+    "Siemens S7-1200 (Ethernet)": "Siemens S7-1200 (Ethernet)", "Demo (S7-1200 CPU 1214C simule)": "Demo (simulated S7-1200 CPU 1214C)",
+    "Adresse IP de la CPU": "CPU IP address", "Adresse IP de la CPU manquante": "CPU IP address missing",
+    "S7-1200 : cable Ethernet, PC dans le meme sous-reseau que la CPU,": "S7-1200: Ethernet cable, PC in the same subnet as the CPU,",
+    "TIA Portal : \"Permettre l'acces via PUT/GET\"": "TIA Portal: \"Permit access with PUT/GET\"",
+    "coche (Protection & Securite) et DB lus sans \"Acces optimise au bloc\". Lecture / ecriture des I, Q, M et DB ; copie du programme et RUN / STOP : TIA Portal.":
+      "ticked (Protection & Security) and DBs read without \"Optimized block access\". Read / write of I, Q, M and DB; program copy and RUN / STOP: TIA Portal.",
+    "E/I, A/Q, M, DB10.DBX2.1, DB10.DBW2, DB10.DBD4 (format real). DB globaux sans acces optimise. Pas de T / Z (IEC dans un DB). Ecriture : Q, M, DB.":
+      "E/I, A/Q, M, DB10.DBX2.1, DB10.DBW2, DB10.DBD4 (real format). Global DBs without optimized access. No T / Z (IEC in a DB). Writing: Q, M, DB.",
+    "Acces PUT/GET": "PUT/GET access", "autorise": "allowed", "refuse": "refused", "Non disponible": "Not available",
+    "copie du programme, RUN / STOP, horloge : TIA Portal": "program copy, RUN / STOP, clock: TIA Portal",
+    "Etat (SZL 0424)": "State (SZL 0424)", "Liaison": "Link", "Nom de la CPU": "CPU name", "Listes SZL disponibles": "Available SZL lists",
+    "Modules d'extension (SM) et signal board : non listes par ce protocole ; surveiller leurs adresses (voir la vue des appareils de TIA Portal) dans l'onglet Surveillance.":
+      "Expansion modules (SM) and signal board: not listed by this protocol; watch their addresses (see the TIA Portal device view) in the Watch tab.",
+    "CPU non reconnue : 14 entrees supposees (I0.0..I1.5).": "CPU not recognized: 14 inputs assumed (I0.0..I1.5).",
+    "Entrees 24 V DC, commun 1M : relie au 0 V (capteurs PNP) ou au +24 V (capteurs NPN). Voir le schema de la CPU.":
+      "24 V DC inputs, common 1M: tied to 0 V (PNP sensors) or to +24 V (NPN sensors). See the CPU wiring diagram.",
+    "S7-1200 : pas de T / Z (temporisations IEC dans un DB : DB5.DBD0...)": "S7-1200: no T / Z (IEC timers in a DB: DB5.DBD0...)",
+    "les entrees I sont ecrites par la CPU a chaque cycle : ecrire Q, M ou DB": "the I inputs are written by the CPU every cycle: write Q, M or DB",
+    "S7-1200 : fonction non disponible par ce protocole (copie du programme, RUN / STOP et horloge : TIA Portal)":
+      "S7-1200: function not available through this protocol (program copy, RUN / STOP and clock: TIA Portal)",
+    "adresse hors de la zone (DB trop court, ou DB a acces optimise : decocher \"Acces optimise au bloc\" dans les proprietes du DB)":
+      "address outside the area (DB too short, or DB with optimized access: untick \"Optimized block access\" in the DB properties)",
+    "objet inexistant (ce DB n'existe pas dans la CPU)": "object does not exist (this DB is not in the CPU)",
+    "acces refuse (protection de la CPU, ou PUT/GET non autorise)": "access refused (CPU protection, or PUT/GET not allowed)",
+    "fonction refusee par la CPU : dans TIA Portal, proprietes de la CPU > Protection & Securite > Mecanismes de connexion, cocher \"Permettre l'acces via PUT/GET\", puis charger la configuration":
+      "function refused by the CPU: in TIA Portal, CPU properties > Protection & Security > Connection mechanisms, tick \"Permit access with PUT/GET\", then download the configuration",
     // S7-200
     "Siemens S7-200 (cable RS-232/PPI)": "Siemens S7-200 (RS-232/PPI cable)", "Demo (S7-200 CPU 224 simule)": "Demo (simulated S7-200 CPU 224)",
     "Port COM (cable RS-232/PPI)": "COM port (RS-232/PPI cable)", "Adresse PPI de l'automate": "PLC PPI address", "Adresse PPI du PC": "PC PPI address",
