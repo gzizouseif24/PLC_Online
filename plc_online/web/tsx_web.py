@@ -83,7 +83,8 @@ def port_error(port: str, e) -> str:
             return f"{port} n'existe pas sur ce PC. Ports presents : {names}. Choisir le bon dans la liste."
         return f"{port} n'existe pas sur ce PC et aucun port COM n'est detecte : cable branche ? pilote installe ?"
     if "PermissionError" in text or "Acces refuse" in text or "Accès refusé" in text or "denied" in text.lower():
-        return f"{port} est deja utilise par un autre logiciel (PL7, WPLSoft, autre onglet...) : le fermer."
+        return (f"{port} est deja utilise par un autre logiciel : le fermer (WinProladder, PL7, WPLSoft, Micro/WIN, "
+                f"terminal serie, ou l'interface web PLC Online encore connectee sur ce port : Deconnecter).")
     return f"Port {port} : {text}"
 
 

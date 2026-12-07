@@ -138,7 +138,15 @@ def main():
     ap.add_argument("--demo", action="store_true", help="FBs-20MC simule")
     a = ap.parse_args()
     try:
-        plc = w.demo_fatek() if a.demo else fk.open_fatek(a.port, a.baud, a.parite, a.bits, 1, a.station, trace=a.trace)
+        if a.demo:
+            plc = w.demo_fatek()
+        else:
+            try:
+                plc = fk.open_fatek(a.port, a.baud, a.parite, a.bits, 1, a.station, trace=a.trace)
+            except Exception as e:                   # serial errors: port missing or held by another program
+                from plc_online.web.tsx_web import port_error
+                print(f"Erreur : {port_error(a.port, e)}")
+                return 1
         with plc:
             c = a.commande
             if c == "etat":
