@@ -183,3 +183,19 @@ Not done: program restore (FINS `0307` program write). Only after `sauvegarder` 
 `comparer` are confirmed, and ideally with a capture of CX-Programmer doing a transfer.
 
 If a step fails, the message gives the end code or FINS code. Note it here.
+
+## Toolbus or Host Link?
+
+The driver speaks Host Link only. CX-Programmer normally uses **Toolbus** ("peripheral bus") on the peripheral port:
+other protocol, 8N1, not published by Omron. A PLC that answers CX-Programmer in Toolbus stays silent to this tool.
+`python tools/omron.py chercher` (or "Chercher les reglages" in the page) tries the Host Link echo at 5 speeds, then
+two read-only Toolbus probes and prints the raw answer. The probe frames are unconfirmed: to check on the bench.
+
+## Bench, 2026-12-25: CJ1M-CPU22 over the peripheral port
+
+- Works in Host Link 9600 7E2, unit 0 (COM10). FINS 0501, 0601, 0701, 0201 and 2102 all answered. 0501 gives the model
+  as `CJ1M_CPU22` (underscore).
+- Built-in I/O (CPU21/22/23) is not in the registered I/O table: the tool reads CIO 2960.00-09 (inputs) and
+  CIO 2961.00-05 (outputs) from the CPU model. Not yet compared with the LEDs.
+- I/O table word `8400` in slot 0: card not identified yet.
+- Error log `80CE / 0E0E`: I/O bus error, End Cover not connected (W393 section 11-2, A404 = 0E hex).

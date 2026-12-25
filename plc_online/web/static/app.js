@@ -68,6 +68,7 @@ function renderSettings() {
   $("pana-chercher").hidden = key !== "panasonic";
   $("delta-chercher").hidden = key !== "delta";
   $("fatek-chercher").hidden = key !== "fatek";
+  $("omron-chercher").hidden = key !== "omron";
   $("hint-omron").hidden = key !== "omron";
   $("hint-s7200").hidden = key !== "s7-200";
   $("hint-s71200").hidden = key !== "s7-1200";
@@ -1575,6 +1576,30 @@ async function searchFatek() {
   }
 }
 
+async function searchOmron() {
+  const msg = $("omron-msg");
+  const field = (name) => (document.querySelector(`#reglages input[name="${name}"]`) || {}).value || "";
+  const port = field("port");
+  $("btn-omron-chercher").disabled = true;
+  msg.className = "msg";
+  msg.textContent = "Recherche sur " + port + " : Host Link puis Toolbus (environ 15 s)...";
+  try {
+    const r = await api("POST", "/api/omron/chercher", { port, unite: Number(field("unite") || 0) });
+    msg.textContent = r.texte + (r.trouve ? " Reglages remplis : cliquer sur Connecter." : "");
+    msg.className = "msg" + (r.trouve ? "" : " err");
+    for (const [k, v] of Object.entries(r.reglages || {})) {
+      const input = document.querySelector(`#reglages input[name="${k}"]`);
+      if (input) input.value = v;
+      localStorageSet("reglage-omron-" + k, String(v));
+    }
+  } catch (e) {
+    msg.textContent = e.message;
+    msg.className = "msg err";
+  } finally {
+    $("btn-omron-chercher").disabled = false;
+  }
+}
+
 async function searchWago() {
   await autoSearch();
 }
@@ -1635,7 +1660,7 @@ function renderDiagnostic(d) {
   $("diag-info").textContent = family === "logix" ? "Automate, modules du chassis 1756 emplacement par emplacement, axes en defaut."
     : family === "panasonic" ? "Relais et registres speciaux (R9000.., DT90000..), entrees / sorties integrees."
     : family === "delta" ? "Relais et registres speciaux (M1000.., D1000..), entrees / sorties."
-    : family === "fatek" ? "Etat de l'automate (commande 53) : unite, OS, taille du programme, zones ; test de boucle."
+    : family === "fatek" ? "Etat de l'automate (commandes 53 et 43, R4049) : unite, OS, defauts CPU, points desactives, entrees / sorties de l'unite."
     : family === "s7200" ? "Bits speciaux (SM) expliques, CPU et modules d'extension (SMB8..SMB21) avec leurs adresses et valeurs."
     : family === "omron" ? "Journal d'erreurs, erreurs fatales / non fatales, cartes de la table E/S avec leurs mots CIO, reglages automate."
     : family === "mitsubishi" ? "Relais et registres speciaux (M8000.., D8000..), entrees / sorties par unite (octal)."
@@ -1851,6 +1876,7 @@ async function init() {
   $("btn-pana-chercher").addEventListener("click", searchFp0r);
   $("btn-delta-chercher").addEventListener("click", () => searchDelta("chercher"));
   $("btn-fatek-chercher").addEventListener("click", searchFatek);
+  $("btn-omron-chercher").addEventListener("click", searchOmron);
   $("btn-delta-ihm").addEventListener("click", () => searchDelta("ihm"));
   setMonitoring(monitoring);
   $("btn-ecrire").addEventListener("click", writeValues);

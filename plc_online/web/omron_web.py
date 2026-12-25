@@ -43,10 +43,83 @@ def open_omron(settings: dict):
     except hl.HostLinkError as e:
         ser.close()
         raise _drv().DriverError(f"L'automate ne repond pas sur {port} ({baud} 7E2, unite {unit}) : {e}. Port "
-                                 "peripherique en Host Link (DIP 4 ON) ? CX-Programmer ferme ? Bon port COM ?") from None
+                                 "peripherique en Host Link (DIP 4 ON) ? CX-Programmer ferme ? Bon port COM ? Si CX-Programmer se connecte en "
+                                 "Toolbus, l'outil ne peut pas : bouton Chercher les reglages.") from None
     plc.nom = "Omron CJ1M"
     plc.close = ser.close
     return plc
+
+
+# ---- settings search ----
+
+SPEEDS = (19200, 9600, 115200, 38400, 57600)
+# Toolbus ("peripheral bus") is CX-Programmer's own protocol. Omron does not publish it: the two frames below are NOT
+# from a manual and NOT confirmed on the bench. They only serve to see whether something answers in 8N1 (raw bytes are
+# shown). The second carries FINS 0501, CPU UNIT DATA READ (W342): it reads, it changes nothing.
+TOOLBUS_SYNC = b"\xAC\x01"
+
+
+def toolbus_frame(fins: bytes) -> bytes:
+    body = b"\xAB" + (len(fins) + 2).to_bytes(2, "big") + fins
+    return body + (sum(body) & 0xFFFF).to_bytes(2, "big")
+
+
+TOOLBUS_READ = toolbus_frame(bytes.fromhex("80000200000000000001") + bytes.fromhex("0501"))
+
+
+def _serial(port, baud, bits, parity, stop):
+    import serial
+    return serial.Serial(port, baud, bytesize=bits, parity=parity, stopbits=stop, timeout=0.6)
+
+
+def search(port: str, unit: int = 0, progress=None, opener=_serial) -> dict:
+    """Host Link echo (TS, 7E2) at each speed, then the Toolbus probe (8N1). Read-only."""
+    tries = [("Host Link", b) for b in SPEEDS] + [("Toolbus", b) for b in SPEEDS]
+    noise = []
+    for i, (proto, baud) in enumerate(tries):
+        fmt = (7, "E", 2) if proto == "Host Link" else (8, "N", 1)
+        tag = f"{proto} {baud} {fmt[0]}{fmt[1]}{fmt[2]}"
+        if progress:
+            progress(tag, i, len(tries))
+        try:
+            ser = opener(port, baud, *fmt)
+        except Exception as e:
+            raise _drv().DriverError(tsx_web.port_error(port, e)) from None
+        try:
+            time.sleep(0.1)
+            if proto == "Host Link":
+                frame = hl.Cj1m(ser, unit)._frame("TS", "HELLO").encode("ascii")
+                for _ in range(2):
+                    ser.reset_input_buffer()
+                    ser.write(frame)
+                    got = ser.read_until(b"\r")
+                    if got == frame:
+                        return {"trouve": True, "protocole": proto, "reglages": {"port": port, "baud": baud, "unite": unit},
+                                "texte": f"Omron trouve en Host Link : {baud} bauds, 7E2, unite {unit}."}
+                    if got:
+                        noise.append((tag, got))
+                continue
+            answers = []
+            for frame in (TOOLBUS_SYNC, TOOLBUS_READ):
+                ser.reset_input_buffer()
+                ser.write(frame)
+                got = ser.read(300)
+                if got:
+                    answers.append((frame, got))
+            if any(got != frame for frame, got in answers):
+                raw = " ; ".join(f"{f.hex(' ').upper()} -> {g.hex(' ').upper()}" for f, g in answers)
+                return {"trouve": False, "protocole": proto, "reglages": {},
+                        "texte": f"Pas de Host Link, mais des octets reviennent en 8N1 a {baud} bauds : le port est "
+                                 "probablement en Toolbus (protocole de CX-Programmer), que l'outil ne parle pas. Mettre "
+                                 f"le port en Host Link (DIP 4 ON). Octets recus : {raw}"}
+        finally:
+            ser.close()
+    if noise:
+        text = "Des octets arrivent mais ce n'est pas l'echo attendu : " + " ; ".join(f"{t} : {g!r}" for t, g in noise[:3])
+    else:
+        text = ("Silence total : CX-Programmer ferme ? Bon port COM ? Automate sous tension ? Numero d'unite Host Link "
+                f"different de {unit} ?")
+    return {"trouve": False, "protocole": "", "reglages": {}, "texte": text}
 
 
 # ---- demo: CJ1M-CPU12 with a CJ1W-ID211 and a CJ1W-OC211 ----
@@ -305,12 +378,25 @@ def omron_status(plc) -> dict:
     return out
 
 
-def card_rows(plc) -> list:
+def builtin_rows(plc) -> list:
     rows = []
+    for label, cio, count in hl.builtin_io(model_name(plc)):
+        w = plc.read("CIO", cio, 1)[0]
+        rows.append({"emplacement": "CPU", "type": label, "adresse": f"{cio}.00..{cio}.{count - 1:02d}",
+                     "configure": {"code": "", "nom": label, "references": f"{count} voies"},
+                     "en_place": {"code": "", "nom": f"{cio} : " + " ".join(str(w >> b & 1) for b in range(count)),
+                                  "references": f"bits 0..{count - 1}"},
+                     "etat": "ok", "ok": True,
+                     "variables": [{"adresse": f"{cio}.{b:02d}", "libelle": f"{label} voie {b}"} for b in range(count)]})
+    return rows
+
+
+def card_rows(plc) -> list:
+    rows = builtin_rows(plc)
     try:
         cards = hl.rack_layout(plc.io_table(40))
     except hl.HostLinkError as e:
-        return [{"emplacement": 0, "type": "table E/S", "adresse": "", "configure": {"code": "", "nom": "non lue",
+        return rows + [{"emplacement": 0, "type": "table E/S", "adresse": "", "configure": {"code": "", "nom": "non lue",
                  "references": str(e)}, "en_place": None, "etat": "non lue", "ok": False, "variables": []}]
     for c in cards:
         row = {"emplacement": f"{c['rack']}.{c['slot']}", "type": c["kind"] or "carte",

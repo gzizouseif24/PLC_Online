@@ -68,3 +68,22 @@ memory map: not copied, not restored. Restore writes only the words that differ,
 - RUN / STOP from the tool; the error code when the program cannot run.
 - 32-bit values (dint / real): word order on two registers, against WinProladder.
 - Units other than 10 / 14 / 20 points: the manual lists only those codes, so the inputs test assumes 12 inputs.
+
+## Sortie lue a 1 mais voyant eteint
+
+Le manuel I (8.2, 8.3, 3.1) donne trois causes, toutes lues par `etat` et l'onglet Diagnostic :
+
+- **Point desactive (Disable)** : commande 43, `1` = desactive. Une sortie desactivee ne suit plus le programme ; seul
+  l'utilisateur la force. A reactiver dans WinProladder (Enable).
+- **Defaut CPU** : R4049 (etat CPU). Le voyant ERR clignote, Y0..Y3 affichent le code et ces sorties sont coupees.
+  Codes 1..10 : fonction non prise en charge, ID, somme ladder, pile, WDT, E/S unite, syntaxe, trop de modules (8),
+  trop de points (9), CRC FLASH.
+- **Point absent** : Y0..Y255 existent en memoire meme sans sortie physique ; le voyant n'existe que sur l'unite / le
+  module qui porte la sortie.
+
+## Rack
+
+La CPU detecte les modules d'extension au demarrage sans pre-configuration (manuel I, 3.1.3), mais le protocole
+FATEK n'a pas de commande qui les liste. Le Diagnostic montre les entrees / sorties de l'unite centrale (type et
+points de la commande 53) ; les extensions suivent leurs numeros X / Y. Une configuration invalide sort en R4049
+(code 8 ou 9).

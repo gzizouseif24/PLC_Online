@@ -13,6 +13,7 @@
     python tools/omron.py restaurer-donnees FICHIER     remettre les D, H, W du CSV (mots changes seulement)
     python tools/omron.py sauvegarder [FICHIER]         copier le programme dans un fichier (experimental)
     python tools/omron.py comparer FICHIER              le programme a-t-il change ? (experimental)
+    python tools/omron.py chercher                      vitesse Host Link du port, ou port en Toolbus ? (lecture)
 
 Options : --port COM6, --baud 9600, --unite 0, --trace (affiche les trames).
 Adresse aussi possible comme dans CX-Programmer : lire D100 20, surveiller W10 2.
@@ -31,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from plc_online.protocols.hostlink import (  # noqa: E402
-    AREAS, FATAL_BITS, FINS_MODES, NON_FATAL_BITS, decode_plc_setup, rack_layout, Cj1m, FinsRefused, HostLinkError,
+    AREAS, FATAL_BITS, FINS_MODES, NON_FATAL_BITS, builtin_io, decode_plc_setup, rack_layout, Cj1m, FinsRefused, HostLinkError,
     PlcRefused,
     error_log_text, open_port, parse_address, signed16)
 
@@ -55,9 +56,19 @@ def flags(value, table):
 
 # ---- commands ----
 
+def show_builtin(plc, model):
+    """Built-in I/O of the CPU21/22/23, one 0/1 per point."""
+    for label, cio, count in builtin_io(model):
+        w = plc.read("CIO", cio, 1)[0]
+        print(f"\n{label} (CIO {cio}) :")
+        print("   " + "  ".join(f"{cio}.{b:02d}={w >> b & 1}" for b in range(count)))
+
+
 def cmd_etat(plc):
+    model = ""
     try:
         cd = plc.controller_data()
+        model = cd["modele"]
         print(f"Automate : {cd['modele']}   version {cd['version']}")
     except HostLinkError as e:
         try:
@@ -101,6 +112,7 @@ def cmd_etat(plc):
     except HostLinkError:
         c, source = plc.clock_area_a(), "   (lue dans A351..A354)"
     print(f"\nHorloge automate : {c['date']} {c['heure']}{source}")
+    show_builtin(plc, model)
     show_cards(plc)
     n = len(read_error_log(plc)[0])
     print(f"Journal d'erreurs : {n} enregistrement(s){'  -> python tools/omron.py erreurs' if n else ''}")
@@ -486,7 +498,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("commande", choices=["etat", "erreurs", "parametres", "lire", "surveiller", "ecrire",
                                         "run", "monitor", "programme",
-                                        "sauvegarder-donnees", "restaurer-donnees", "sauvegarder", "comparer"])
+                                        "sauvegarder-donnees", "restaurer-donnees", "sauvegarder", "comparer", "chercher"])
     p.add_argument("args", nargs="*", help="zone, adresse, nombre ou valeur ; ou fichier")
     p.add_argument("--port", default="COM6")
     p.add_argument("--baud", type=int, default=9600)
@@ -504,6 +516,18 @@ def main():
     zones = [z.strip().upper() for z in a.zones.split(",")]
     if any(z not in AREAS for z in zones):
         p.error(f"--zones : zones possibles {' '.join(AREAS)}")
+
+    if a.commande == "chercher":
+        from plc_online.web.drivers import DriverError
+        from plc_online.web.omron_web import search
+        try:
+            r = search(a.port, a.unite, progress=lambda tag, i, n: print(f"   {i + 1:2}/{n}  {tag}", flush=True))
+        except DriverError as e:
+            raise SystemExit(f"ECHEC : {e}")
+        print(r["texte"])
+        if r["trouve"]:
+            print(f"A utiliser : --port {a.port} --baud {r['reglages']['baud']} --unite {a.unite}")
+        return
 
     try:
         ser = open_port(a.port, a.baud)

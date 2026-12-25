@@ -35,6 +35,21 @@ class OmronWebTests(unittest.TestCase):
         self.assertEqual((d["modules"][0]["adresse"], d["modules"][1]["adresse"]), ("CIO 0", "CIO 1"))
         self.assertIn("erreur pile", d["systeme"][0]["texte"])
 
+    def test_builtin_io_of_the_cpu22(self):
+        from plc_online.protocols import hostlink as hl
+        from plc_online.web.tools_web import _omron_inputs
+        self.assertEqual(hl.builtin_io("CJ1M-CPU12"), [])
+        plc = self.s.plc
+        plc.controller_data = lambda: {"modele": "CJ1M_CPU22", "version": "04.00"}      # as read on the bench
+        plc.io_table = lambda n: [0x8400] + [0] * (n - 1)
+        plc.ser.mem["CIO"][2960], plc.ser.mem["CIO"][2961] = 0b1000000101, 0b100001
+        ins, outs, card = ow.card_rows(plc)
+        self.assertEqual((ins["adresse"], ins["en_place"]["nom"]), ("2960.00..2960.09", "2960 : 1 0 1 0 0 0 0 0 0 1"))
+        self.assertEqual((outs["adresse"], outs["en_place"]["nom"]), ("2961.00..2961.05", "2961 : 1 0 0 0 0 1"))
+        self.assertIn("8400", card["configure"]["nom"])
+        unit = _omron_inputs(plc)["unites"][0]["entrees"]
+        self.assertEqual((len(unit), unit[2], unit[9]["valeur"]), (10, {"adresse": "2960.02", "valeur": 1}, 1))
+
     def test_faults(self):
         self.s.plc.ser.non_fatal = 0x8000 | 0x0010
         st = self.s.status()

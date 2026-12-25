@@ -30,6 +30,11 @@ class FrameTests(unittest.TestCase):
             fk.parse(fk.build(1, "46", "A"), 1, "46")
         self.assertIn("adresse illegale", str(e.exception))
 
+    def test_disabled_status_from_the_manual(self):
+        # Appendix 1-8: Y10..Y16, Y10 / Y12 / Y16 disabled -> "1010001"
+        self.assertEqual(fk.build(1, "43", "07Y0010"), b"\x02014307Y00104B\x03")
+        self.assertEqual(fk.parse(b"\x020143010100014D\x03", 1, "43"), "1010001")
+
     def test_names(self):
         self.assertEqual(fk.register_name("R", 12), "R00012")
         self.assertEqual(fk.register_name("R", 2, True), "DR00002")
@@ -65,6 +70,24 @@ class DemoTests(unittest.TestCase):
         r = w.inputs(self.plc)
         self.assertEqual(len(r["unites"][0]["entrees"]), 12)           # FBs-20MC: 12 inputs
         self.assertEqual(w.read_block(self.plc, "R", 99, 3)["valeurs"], [0, 1234, 0])
+
+    def test_disabled_output_and_cpu_error_are_reported(self):
+        port = self.plc.port
+        port.disabled["Y"].add(0)
+        port.regs["R"][4049] = 8
+        st = w.fatek_status(self.plc)
+        self.assertTrue(any("Y0" in a and "desactive" in a for a in st["alertes"]), st["alertes"])
+        self.assertTrue(any("trop de modules" in a for a in st["alertes"]), st["alertes"])
+        d = w.fatek_diagnostic(self.plc)
+        outs = d["modules"][1]
+        self.assertEqual((outs["adresse"], outs["etat"]), ("Y0..Y7", "desactive"))
+        self.assertEqual(len(d["modules"][0]["variables"]), 12)
+        self.assertEqual([x["ok"] for x in d["systeme"]], [False, False])
+
+    def test_clean_plc_has_no_alert(self):
+        st = w.fatek_status(self.plc)
+        self.assertEqual(st["alertes"], [])
+        self.assertIn(("Etat CPU (R4049)", "16#0000 : aucun defaut"), st["details"])
 
     def test_long_reads_are_split(self):
         self.assertEqual(len(self.plc.read_words("D", 0, 200)), 200)

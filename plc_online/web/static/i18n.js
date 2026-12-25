@@ -690,6 +690,16 @@ const I18N = (() => {
     "Passer en MONITOR": "Switch to MONITOR", "Passer en PROGRAM": "Switch to PROGRAM", "MONITOR demande.": "MONITOR requested.",
     "Arret demande (PROGRAM).": "Stop requested (PROGRAM).",
     "Passer l'automate en MONITOR ? Le programme continue de tourner, les ecritures sont acceptees.": "Switch the PLC to MONITOR? The program keeps running, writes are accepted.",
+    "Pas de Host Link, mais des octets reviennent en 8N1 a": "No Host Link, but bytes come back in 8N1 at",
+    "bauds : le port est probablement en Toolbus (protocole de CX-Programmer), que l'outil ne parle pas. Mettre le port en Host Link (DIP 4 ON). Octets recus :":
+      "baud: the port is probably in Toolbus (CX-Programmer's protocol), which the tool does not speak. Set the port to Host Link (DIP 4 ON). Bytes received:",
+    "Des octets arrivent mais ce n'est pas l'echo attendu :": "Bytes arrive but they are not the expected echo:",
+    "Omron trouve en Host Link :": "Omron found in Host Link:",
+    ": Host Link puis Toolbus (environ 15 s)...": ": Host Link then Toolbus (about 15 s)...",
+    "Silence total : CX-Programmer ferme ? Bon port COM ? Automate sous tension ? Numero d'unite Host Link different de":
+      "Total silence: CX-Programmer closed? Right COM port? PLC powered? Host Link unit number other than",
+    "Si CX-Programmer se connecte en Toolbus, l'outil ne peut pas : bouton Chercher les reglages.":
+      "If CX-Programmer connects in Toolbus, the tool cannot: Find the settings button.",
     "Omron : cable CS1W-CN226 / USB-serie sur le port peripherique,": "Omron: CS1W-CN226 / USB-serial cable on the peripheral port,",
     "CX-Programmer ferme": "CX-Programmer closed",
     ". Port en Host Link 9600 7E2, unite 0 (DIP 4 ON). En RUN l'automate refuse les ecritures : passer en MONITOR.": ". Port in Host Link 9600 7E2, unit 0 (DIP 4 ON). In RUN the PLC refuses writes: switch to MONITOR.",
@@ -733,8 +743,17 @@ const I18N = (() => {
       "R100, D10, F0 (words), RT2 / RC5 (timer / counter values, RC200+ on 32 bits), WX0 / WY8 (16 bits as a word), M5, X0, Y3, S0. Real and dint formats: 32 bits on two registers. Writing: R, D, F, RT, RC, WY, WM, M, Y, S.",
     "Copie des registres de donnees R0..R3839 et D (recettes, compteurs, reglages), sans le programme ni les registres systeme.":
       "Copy of the data registers R0..R3839 and D (recipes, counters, settings), without the program or the system registers.",
-    "Etat de l'automate (commande 53) : unite, OS, taille du programme, zones ; test de boucle.":
-      "PLC state (command 53): main unit, OS, program size, areas; loop-back test.",
+    "Etat de l'automate (commandes 53 et 43, R4049) : unite, OS, defauts CPU, points desactives, entrees / sorties de l'unite.":
+      "PLC state (commands 53 and 43, R4049): main unit, OS, CPU faults, disabled points, main unit inputs / outputs.",
+    "Etat CPU (R4049)": "CPU status (R4049)", "aucun defaut": "no fault", "code non documente": "undocumented code",
+    "Points desactives": "Disabled points", "Points desactives (commande 43)": "Disabled points (command 43)",
+    "E/S declarees (commande 53)": "Declared I/O (command 53)", "Modules d'extension": "Expansion modules",
+    "detectes par la CPU au demarrage, non listes par le protocole FATEK ; leurs X / Y suivent ceux de l'unite. Configuration invalide : R4049 code 8 ou 9.":
+      "detected by the CPU at power-up, not listed by the FATEK protocol; their X / Y follow those of the main unit. Invalid configuration: R4049 code 8 or 9.",
+    "Ils ne suivent plus le programme ni l'entree reelle ; les reactiver dans WinProladder (Enable).":
+      "They no longer follow the program or the real input; enable them again in WinProladder (Enable).",
+    "Le voyant ERR clignote et Y0..Y3 affichent le code (ces sorties sont alors coupees).":
+      "The ERR LED blinks and Y0..Y3 show the code (those outputs are then cut off).",
     "Etat (STATUS 1)": "State (STATUS 1)", "Programme ladder": "Ladder program", "Zones": "Areas",
     "E/S de l'unite (capacite)": "Unit I/O (capacity)", "Etat detaille (commande 53)": "Detailed state (command 53)",
     "Test de boucle (4E)": "Loop-back test (4E)", "copie du programme : WinProladder": "program copy: WinProladder",
