@@ -13,6 +13,7 @@
     python tools/omron.py restaurer-donnees FICHIER     remettre les D, H, W du CSV (mots changes seulement)
     python tools/omron.py sauvegarder [FICHIER]         copier le programme dans un fichier (experimental)
     python tools/omron.py comparer FICHIER              le programme a-t-il change ? (experimental)
+    python tools/omron.py chercher                      vitesse Host Link du port, ou port en Toolbus ? (lecture)
 
 Options : --port COM6, --baud 9600, --unite 0, --trace (affiche les trames).
 Adresse aussi possible comme dans CX-Programmer : lire D100 20, surveiller W10 2.
@@ -486,7 +487,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("commande", choices=["etat", "erreurs", "parametres", "lire", "surveiller", "ecrire",
                                         "run", "monitor", "programme",
-                                        "sauvegarder-donnees", "restaurer-donnees", "sauvegarder", "comparer"])
+                                        "sauvegarder-donnees", "restaurer-donnees", "sauvegarder", "comparer", "chercher"])
     p.add_argument("args", nargs="*", help="zone, adresse, nombre ou valeur ; ou fichier")
     p.add_argument("--port", default="COM6")
     p.add_argument("--baud", type=int, default=9600)
@@ -504,6 +505,18 @@ def main():
     zones = [z.strip().upper() for z in a.zones.split(",")]
     if any(z not in AREAS for z in zones):
         p.error(f"--zones : zones possibles {' '.join(AREAS)}")
+
+    if a.commande == "chercher":
+        from plc_online.web.drivers import DriverError
+        from plc_online.web.omron_web import search
+        try:
+            r = search(a.port, a.unite, progress=lambda tag, i, n: print(f"   {i + 1:2}/{n}  {tag}", flush=True))
+        except DriverError as e:
+            raise SystemExit(f"ECHEC : {e}")
+        print(r["texte"])
+        if r["trouve"]:
+            print(f"A utiliser : --port {a.port} --baud {r['reglages']['baud']} --unite {a.unite}")
+        return
 
     try:
         ser = open_port(a.port, a.baud)

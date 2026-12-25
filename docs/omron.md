@@ -183,3 +183,10 @@ Not done: program restore (FINS `0307` program write). Only after `sauvegarder` 
 `comparer` are confirmed, and ideally with a capture of CX-Programmer doing a transfer.
 
 If a step fails, the message gives the end code or FINS code. Note it here.
+
+## Toolbus or Host Link?
+
+The driver speaks Host Link only. CX-Programmer normally uses **Toolbus** ("peripheral bus") on the peripheral port:
+other protocol, 8N1, not published by Omron. A PLC that answers CX-Programmer in Toolbus stays silent to this tool.
+`python tools/omron.py chercher` (or "Chercher les reglages" in the page) tries the Host Link echo at 5 speeds, then
+two read-only Toolbus probes and prints the raw answer. The probe frames are unconfirmed: to check on the bench.

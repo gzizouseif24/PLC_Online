@@ -690,6 +690,16 @@ const I18N = (() => {
     "Passer en MONITOR": "Switch to MONITOR", "Passer en PROGRAM": "Switch to PROGRAM", "MONITOR demande.": "MONITOR requested.",
     "Arret demande (PROGRAM).": "Stop requested (PROGRAM).",
     "Passer l'automate en MONITOR ? Le programme continue de tourner, les ecritures sont acceptees.": "Switch the PLC to MONITOR? The program keeps running, writes are accepted.",
+    "Pas de Host Link, mais des octets reviennent en 8N1 a": "No Host Link, but bytes come back in 8N1 at",
+    "bauds : le port est probablement en Toolbus (protocole de CX-Programmer), que l'outil ne parle pas. Mettre le port en Host Link (DIP 4 ON). Octets recus :":
+      "baud: the port is probably in Toolbus (CX-Programmer's protocol), which the tool does not speak. Set the port to Host Link (DIP 4 ON). Bytes received:",
+    "Des octets arrivent mais ce n'est pas l'echo attendu :": "Bytes arrive but they are not the expected echo:",
+    "Omron trouve en Host Link :": "Omron found in Host Link:",
+    ": Host Link puis Toolbus (environ 15 s)...": ": Host Link then Toolbus (about 15 s)...",
+    "Silence total : CX-Programmer ferme ? Bon port COM ? Automate sous tension ? Numero d'unite Host Link different de":
+      "Total silence: CX-Programmer closed? Right COM port? PLC powered? Host Link unit number other than",
+    "Si CX-Programmer se connecte en Toolbus, l'outil ne peut pas : bouton Chercher les reglages.":
+      "If CX-Programmer connects in Toolbus, the tool cannot: Find the settings button.",
     "Omron : cable CS1W-CN226 / USB-serie sur le port peripherique,": "Omron: CS1W-CN226 / USB-serial cable on the peripheral port,",
     "CX-Programmer ferme": "CX-Programmer closed",
     ". Port en Host Link 9600 7E2, unite 0 (DIP 4 ON). En RUN l'automate refuse les ecritures : passer en MONITOR.": ". Port in Host Link 9600 7E2, unit 0 (DIP 4 ON). In RUN the PLC refuses writes: switch to MONITOR.",

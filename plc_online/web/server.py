@@ -29,6 +29,7 @@ JSON API:
     POST /api/bloc {zone, debut, nombre}       one range of one zone (Changements tab)
     GET  /api/axes                             Allen-Bradley: Kinetix axes (state, faults, inhibits) + history
     POST /api/fatek/chercher {"port", "station"} Fatek FBs port 0 settings (speed, format; ~1 min)
+    POST /api/omron/chercher {"port", "unite"}  CJ1M peripheral port: Host Link speed, or Toolbus detected (~15 s)
     POST /api/panasonic/chercher {"port"}      FP0R tool port settings (speed, parity, bits, station; ~40 s)
     POST /api/wago/chercher {"ip"}             Modbus TCP devices on the PC's networks (WAGO identified)
     POST /api/wago/auto                        ARP table + scan + DHCP / BootP requests heard (about 15 s)
@@ -243,6 +244,22 @@ def make_handler(session: Session):
                         raise DriverError("Station : un nombre") from None
                     return fatek_web.search(port, station)
                 return self.api(find_fatek)
+            if path == "/api/omron/chercher":
+                def find_omron():
+                    from plc_online.web.drivers import DriverError
+                    from plc_online.web import omron_web
+                    if session.connected:
+                        raise DriverError("Deconnecter d'abord : le port COM est utilise par la connexion en cours")
+                    req = self.read_json()
+                    port = str(req.get("port") or "").strip()
+                    if not port:
+                        raise DriverError("Port COM a renseigner")
+                    try:
+                        unit = int(req.get("unite") or 0)
+                    except (TypeError, ValueError):
+                        raise DriverError("Unite : un nombre") from None
+                    return omron_web.search(port, unit)
+                return self.api(find_omron)
             if path == "/api/panasonic/chercher":
                 def find_fp0r():
                     from plc_online.web.drivers import DriverError
