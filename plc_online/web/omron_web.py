@@ -378,12 +378,25 @@ def omron_status(plc) -> dict:
     return out
 
 
-def card_rows(plc) -> list:
+def builtin_rows(plc) -> list:
     rows = []
+    for label, cio, count in hl.builtin_io(model_name(plc)):
+        w = plc.read("CIO", cio, 1)[0]
+        rows.append({"emplacement": "CPU", "type": label, "adresse": f"{cio}.00..{cio}.{count - 1:02d}",
+                     "configure": {"code": "", "nom": label, "references": f"{count} voies"},
+                     "en_place": {"code": "", "nom": f"{cio} : " + " ".join(str(w >> b & 1) for b in range(count)),
+                                  "references": f"bits 0..{count - 1}"},
+                     "etat": "ok", "ok": True,
+                     "variables": [{"adresse": f"{cio}.{b:02d}", "libelle": f"{label} voie {b}"} for b in range(count)]})
+    return rows
+
+
+def card_rows(plc) -> list:
+    rows = builtin_rows(plc)
     try:
         cards = hl.rack_layout(plc.io_table(40))
     except hl.HostLinkError as e:
-        return [{"emplacement": 0, "type": "table E/S", "adresse": "", "configure": {"code": "", "nom": "non lue",
+        return rows + [{"emplacement": 0, "type": "table E/S", "adresse": "", "configure": {"code": "", "nom": "non lue",
                  "references": str(e)}, "en_place": None, "etat": "non lue", "ok": False, "variables": []}]
     for c in cards:
         row = {"emplacement": f"{c['rack']}.{c['slot']}", "type": c["kind"] or "carte",

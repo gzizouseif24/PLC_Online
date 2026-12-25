@@ -130,7 +130,12 @@ def _s7200_inputs(plc) -> dict:
 
 def _omron_inputs(plc) -> dict:
     from plc_online.protocols import hostlink as hl
+    from plc_online.web import omron_web
     units, notes = [], []
+    for label, cio, count in hl.builtin_io(omron_web.model_name(plc))[:1]:       # inputs only
+        w = plc.read("CIO", cio, 1)[0]
+        units.append({"nom": f"CPU ({label})",
+                      "entrees": [{"adresse": f"{cio}.{b:02d}", "valeur": w >> b & 1} for b in range(count)]})
     for c in hl.rack_layout(plc.io_table(40)):
         if c["cio"] is None:
             notes.append(f"Rack {c['rack']} emplacement {c['slot']} : {c['model']}, pas testee.")

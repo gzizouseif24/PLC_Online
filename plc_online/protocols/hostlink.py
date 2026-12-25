@@ -16,6 +16,8 @@ W342-E1-18, CS/CJ/CP/NSJ Communications Commands):
 - FINS commands wrapped in a Host Link 'FA' frame: needed for W, T, C, D10000+,
   model, status, clock, error log and program read. Not yet tried on the bench.
 """
+import re
+
 from ..checksum import xor_checksum
 
 # A single-frame RD reply holds up to 30 words; longer reads are split.
@@ -122,7 +124,7 @@ def error_log_text(code: int) -> str:
         return f"FAL {code - 0x4100}"
     if 0xC101 <= code <= 0xC2FF:
         return f"FALS {code - 0xC100}"
-    if 0x80C0 <= code <= 0x80C7:
+    if 0x80C0 <= code <= 0x80C7 or code in (0x80CE, 0x80CF):     # W393 error table
         return "erreur bus E/S"
     for lo, hi, text in ((0x0200, 0x020F, "erreur d'unité CPU Bus n°"), (0x0300, 0x035F, "erreur d'unité E/S spéciale n°"),
                          (0x0400, 0x040F, "erreur de réglage d'unité CPU Bus n°"),
@@ -195,6 +197,14 @@ def rack_layout(table: list, first_word: int = 0) -> list:
             known = False
         cards.append(card)
     return cards
+
+
+def builtin_io(model: str) -> list:
+    """Built-in I/O of the CJ1M-CPU21/22/23 (W393): (label, CIO word, points). Not in the I/O table.
+    model: as read by FINS 0501, 'CJ1M_CPU22' on the bench. Other CPUs have none: []."""
+    if not re.search(r"CJ1M.?CPU2[123]", model or "", re.I):
+        return []
+    return [("Entrees integrees", 2960, 10), ("Sorties integrees", 2961, 6)]
 
 
 def decode_plc_setup(w: list) -> list:

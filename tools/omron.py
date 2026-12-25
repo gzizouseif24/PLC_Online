@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from plc_online.protocols.hostlink import (  # noqa: E402
-    AREAS, FATAL_BITS, FINS_MODES, NON_FATAL_BITS, decode_plc_setup, rack_layout, Cj1m, FinsRefused, HostLinkError,
+    AREAS, FATAL_BITS, FINS_MODES, NON_FATAL_BITS, builtin_io, decode_plc_setup, rack_layout, Cj1m, FinsRefused, HostLinkError,
     PlcRefused,
     error_log_text, open_port, parse_address, signed16)
 
@@ -56,9 +56,19 @@ def flags(value, table):
 
 # ---- commands ----
 
+def show_builtin(plc, model):
+    """Built-in I/O of the CPU21/22/23, one 0/1 per point."""
+    for label, cio, count in builtin_io(model):
+        w = plc.read("CIO", cio, 1)[0]
+        print(f"\n{label} (CIO {cio}) :")
+        print("   " + "  ".join(f"{cio}.{b:02d}={w >> b & 1}" for b in range(count)))
+
+
 def cmd_etat(plc):
+    model = ""
     try:
         cd = plc.controller_data()
+        model = cd["modele"]
         print(f"Automate : {cd['modele']}   version {cd['version']}")
     except HostLinkError as e:
         try:
@@ -102,6 +112,7 @@ def cmd_etat(plc):
     except HostLinkError:
         c, source = plc.clock_area_a(), "   (lue dans A351..A354)"
     print(f"\nHorloge automate : {c['date']} {c['heure']}{source}")
+    show_builtin(plc, model)
     show_cards(plc)
     n = len(read_error_log(plc)[0])
     print(f"Journal d'erreurs : {n} enregistrement(s){'  -> python tools/omron.py erreurs' if n else ''}")
